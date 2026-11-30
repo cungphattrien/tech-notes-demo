@@ -11,7 +11,7 @@ public class Order {
     private final String diaChiGiao;      // null: khách dùng tại quán
     private final String soDienThoai;     // null: khách dùng tại quán
     private final String ghiChu;          // null: không có ghi chú
-    private OrderStatus status = OrderStatus.NEW;   // trường DUY NHẤT đổi được, và chỉ qua chuyenSang(...)
+    private OrderStatus status = OrderStatus.NEW;   // không final: chỉ đổi qua chuyenSang(...)
 
     // Giữ constructor cũ: đơn không nói gì về khuyến mãi thì dùng quy tắc mặc định (từ 100.000 giảm 10%).
     public Order(String customerName) {
