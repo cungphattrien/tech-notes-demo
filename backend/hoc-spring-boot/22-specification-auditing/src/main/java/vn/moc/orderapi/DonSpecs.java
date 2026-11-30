@@ -36,6 +36,9 @@ public final class DonSpecs {
         if (tim.nguoiTao() != null) {
             dk.add(taoBoi(tim.nguoiTao()));
         }
+        if (tim.tongTu() != null) {
+            dk.add(tongTienTu(tim.tongTu()));
+        }
         return dk.isEmpty() ? Specification.unrestricted() : Specification.allOf(dk);
     }
 
@@ -71,6 +74,18 @@ public final class DonSpecs {
     // Cách đầu tiên (sai): join thẳng vào các dòng. Giữ lại để test cho thấy đơn bị lặp.
     public static Specification<Order> coMonBangJoin(Collection<Long> menuItemIds) {
         return (root, query, cb) -> root.join("lines").get("menuItem").get("id").in(menuItemIds);
+    }
+
+    // Tổng tiền không phải một cột: nó là tổng quantity * unit_price của các dòng (Order.getTotal() tính trong Java).
+    // Vì vậy so bằng một truy vấn con có sum. Đơn chưa có dòng nào thì sum là null và không khớp.
+    public static Specification<Order> tongTienTu(long tongTu) {
+        return (root, query, cb) -> {
+            Subquery<Long> tong = query.subquery(Long.class);
+            Root<OrderLine> l = tong.from(OrderLine.class);
+            tong.select(cb.sum(cb.prod(l.<Long>get("unitPrice"), l.<Integer>get("quantity")).as(Long.class)))
+                    .where(cb.equal(l.get("order"), root));
+            return cb.greaterThanOrEqualTo(tong, tongTu);
+        };
     }
 
     public static Specification<Order> taoBoi(String nguoiTao) {

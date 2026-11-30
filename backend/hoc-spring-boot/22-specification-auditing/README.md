@@ -6,19 +6,19 @@ Tiếp tục `order-api` của tập 21 (`../21-filter-cors-csrf/`, Spring Boot 
 
 ## Thay đổi so với tập 21
 
-- `GET /orders` nhận thêm điều kiện tìm (đều không bắt buộc): `khach`, `trangThai` (nhiều giá trị), `tu`, `den` (ISO, khoảng nửa mở `[tu, den)`), `mon` (nhiều mã món, đơn có ít nhất một món), `nguoiTao`. Gom trong record `DonTimKiem`.
+- `GET /orders` nhận thêm điều kiện tìm (đều không bắt buộc): `khach`, `trangThai` (nhiều giá trị), `tu`, `den` (ISO, khoảng nửa mở `[tu, den)`), `mon` (nhiều mã món, đơn có ít nhất một món), `nguoiTao`, `tongTu` (tổng tiền từ bao nhiêu, so bằng truy vấn con có sum). Gom trong record `DonTimKiem`.
 - `DonSpecs`: mỗi điều kiện là một `Specification<Order>`, ghép bằng `Specification.allOf`; lọc theo món dùng `EXISTS` thay cho join (join làm lặp đơn, trang thiếu đơn, tổng sai). `OrderRepository` kế thừa thêm `JpaSpecificationExecutor<Order>`; bỏ `findByCustomerName`.
 - `GET /orders/tom-tat`: cùng điều kiện, trả projection `DonTomTat` (5 cột, không có dòng món) qua `findBy(spec, q -> q.as(DonTomTat.class).page(pageable))`.
 - Auditing: `AuditConfig` (`@EnableJpaAuditing`, `AuditorAware` lấy tên đăng nhập từ SecurityContext, bỏ qua anonymous), `Order` có `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate`, `@LastModifiedBy`; `createdAt` không truyền vào constructor nữa. `Order.daDoi()` làm đơn "bẩn" khi chỉ dòng món đổi; `OrderService.dtoSauFlush` flush trước khi dựng DTO để response có người sửa đúng.
 - Migration `V7__audit_don.sql`: `created_by`, `updated_at`, `updated_by` cho bảng `orders`.
 - `OrderResponse` thêm `createdBy`, `updatedAt`, `updatedBy`.
-- Test: `TimDonTest` (6 test: nhiều điều kiện, tham số null trong JPQL lỗi trên PostgreSQL, join làm lặp đơn, gõ sai tên trường, bản tóm tắt 2 câu SQL, không điều kiện), `AuditingTest` (3 test); `PersistenceContextTest` đổi số câu UPDATE thành 2; `FlywayMigrationTest` thêm version 7. Tổng 84 test.
+- Test: `TimDonTest` (7 test: nhiều điều kiện, tổng tiền, tham số null trong JPQL lỗi trên PostgreSQL, join làm lặp đơn, gõ sai tên trường, bản tóm tắt 2 câu SQL, không điều kiện), `AuditingTest` (3 test); `PersistenceContextTest` đổi số câu UPDATE thành 2; `FlywayMigrationTest` thêm version 7. Tổng 85 test.
 
 ## Chạy
 
 ```bash
 docker compose up -d
-mvn test        # 84 test
+mvn test        # 85 test
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 TOKEN=$(curl -s -X POST localhost:8081/auth/login -H "Content-Type: application/json" \

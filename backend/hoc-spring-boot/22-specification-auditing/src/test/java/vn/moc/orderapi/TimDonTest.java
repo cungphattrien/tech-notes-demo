@@ -2,6 +2,9 @@ package vn.moc.orderapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -59,6 +62,14 @@ class TimDonTest {
                 .andExpect(jsonPath("$.content[0].id").value(495))
                 .andExpect(jsonPath("$.content[0].customerName").value("Hùng"))
                 .andExpect(jsonPath("$.content[0].status").value("PAID"));
+    }
+
+    @Test
+    void locTheoTongTienBangTruyVanCon() throws Exception {
+        mockMvc.perform(get("/orders").param("khach", "Hùng").param("tongTu", "100000").param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].total", everyItem(greaterThanOrEqualTo(100_000))))
+                .andExpect(jsonPath("$.content.length()").value(greaterThan(0)));
     }
 
     @Test
@@ -120,6 +131,6 @@ class TimDonTest {
     void khongCoDieuKienNaoLaLayMoiDon() {
         long tatCa = orders.count();
 
-        assertThat(orders.count(DonSpecs.theo(new DonTimKiem(null, null, null, null, null, null)))).isEqualTo(tatCa);
+        assertThat(orders.count(DonSpecs.theo(new DonTimKiem(null, null, null, null, null, null, null)))).isEqualTo(tatCa);
     }
 }
