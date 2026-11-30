@@ -1,0 +1,10 @@
+# khách;mã món:số lượng,...;trạng thái
+Lan;tra-dao:2,banh-mi-que:1;PAID
+Hùng;ca-phe-sua:1;DONE
+Mai;bac-xiu:hai;PAID
+Nam;tra-sua:1;NEW
+Phúc;ca-phe-den:0;PAID
+Thảo;ca-phe-sua:2;PAI
+ ;bac-xiu:1;NEW
+Bảo;tra-dao:1,ca-phe-den:2;CANCELLED
+Vy;banh-mi-que:3
