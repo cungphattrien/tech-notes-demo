@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: order-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/order_api
+    username: order_api
+    # Mật khẩu lấy từ biến môi trường DB_PASSWORD; giá trị sau dấu : chỉ dành cho máy dev (compose.yaml)
+    password: ${DB_PASSWORD:order_api_dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # chỉ kiểm entity khớp với bảng có sẵn, không tự tạo hay sửa bảng
+    # Tắt "open in view": kết nối database không còn giữ mở tới lúc viết JSON. Mọi quan hệ LAZY phải được
+    # tải xong trong service (@Transactional) trước khi trả DTO cho controller.
+    open-in-view: false
+    properties:
+      # Khi cần tải một quan hệ LAZY, Hibernate tải luôn cho tối đa 20 đối tượng cùng loại đang chờ
+      # bằng một câu "where ... in (...)", thay vì mỗi đối tượng một câu: chặn N+1 ở trang danh sách.
+      hibernate.default_batch_fetch_size: 20
+  mvc:
+    # Phiên bản API (Spring Framework 7). Client gửi header API-Version; không gửi thì dùng 1.0, để client cũ
+    # (chưa biết header này) vẫn nhận đúng định dạng họ đã viết code theo. Danh sách phiên bản được hỗ trợ
+    # tự lấy từ các version = "..." trong controller.
+    apiversion:
+      use:
+        header: API-Version
+      default: "1.0"
+  data:
+    web:
+      pageable:
+        serialization-mode: via-dto   # JSON của Page có cấu trúc ổn định: content + page
+        max-page-size: 100            # client xin size=100000 cũng chỉ nhận tối đa 100 dòng
+
+server:
+  port: 8080
+
+# Quy tắc giảm giá của quán Mộc (xem backend/DOMAIN.md): đơn từ nguong đồng trở lên giảm phan-tram %.
+moc:
+  giam-gia:
+    nguong: 100000
+    phan-tram: 10
+  # Access token (JWT, ký HS256). Khóa lấy từ biến môi trường JWT_SECRET; giá trị sau dấu : chỉ dành cho
+  # máy dev, đã công khai trong repo này, nên máy chủ thật BẮT BUỘC phải đặt JWT_SECRET riêng.
+  # Tạo khóa mới: openssl rand -base64 32
+  jwt:
+    secret: ${JWT_SECRET:VcFr8cmschy69ZB7//w7e76OIjfDe4TgcEmA3xkpTZU=}
+    thoi-han: 15m
+    issuer: order-api
+    refresh-thoi-han: 7d
+  # Trang web được gọi API từ trình duyệt. Máy dev: trang đặt món chạy bằng Vite ở cổng 5173.
+  # Máy chủ thật đặt bằng biến môi trường MOC_CORS_ALLOWED_ORIGINS (ví dụ https://dat-mon.quanmoc.vn).
+  cors:
+    allowed-origins: http://localhost:5173
+  # Dịch vụ giao hàng (bài RestClient). Máy dev: chương trình giả lập gia-lap/GiaoHangGiaLap.java ở cổng 9090.
+  giao-hang:
+    url: http://localhost:9090
+    connect-timeout: 1s
+    read-timeout: 2s
+  # Việc nền (bài @Scheduled và @Async). moc.lich.bat=false tắt mọi việc chạy theo lịch.
+  lich:
+    bat: true
+  nhac-don:
+    cho-toi-da: 15m       # đơn mới chờ quá lâu thì nhắc
+    chu-ky: 1m            # bao lâu kiểm một lần
+  don-token:
+    cron: "0 0 3 * * *"   # 3 giờ sáng mỗi ngày, giờ Việt Nam
+  email:
+    do-tre: 2s            # email giả lập: mỗi email mất 2 giây
+  # Method có @DoThoiGian chạy lâu hơn ngưỡng này thì DoThoiGianAspect ghi một dòng WARN.
+  do-thoi-gian:
+    nguong-ms: 500
+
+logging:
+  pattern:
+    # Chèn mã request (đặt trong ThoiGianFilter) vào mỗi dòng log; để trống nếu không có
+    correlation: "[%X{requestId:-}] "
