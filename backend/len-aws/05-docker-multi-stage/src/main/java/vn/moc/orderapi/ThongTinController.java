@@ -31,6 +31,6 @@ class ThongTinController {
 
     @GetMapping("/don/{id}")
     Map<String, Object> don(@org.springframework.web.bind.annotation.PathVariable long id) {
-        return Map.of("id", id, "khach", "Minh", "mon", "Cà phê sữa", "soLuong", 2);
+        return Map.of("id", id, "khach", "Lan", "mon", "Cà phê sữa", "soLuong", 2);
     }
 }

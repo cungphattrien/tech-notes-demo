@@ -16,10 +16,8 @@ do_gio() {
   awk -v a="$t0" -v b="$t1" 'BEGIN{printf "-> mất %.1f giây\n\n", b-a}'
 }
 nhan() { echo; echo "################ $*"; }
-lop() { docker inspect -f '{{range .RootFS.Layers}}{{println .}}{{end}}' "$1"; }   # mã băm từng lớp của image
-so_lop_doi() { diff <(echo "$1") <(echo "$2") | grep -c '^>'; }
 
-for t in hai-giai-doan cache-thu-vien layered; do docker rmi -f order-api:$t >/dev/null 2>&1; done
+for t in 1 2 hai-giai-doan cache-thu-vien layered; do docker rmi -f order-api:$t >/dev/null 2>&1; done
 docker rm -f order-api >/dev/null 2>&1
 docker volume rm -f moc-m2-demo >/dev/null 2>&1
 rm -rf target
@@ -33,36 +31,30 @@ nhan "2. Build jar để xem các lớp mà Spring Boot tách được (Maven tr
 do_gio "docker run --rm -v \"$AQUI\":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests"
 chay "docker run --rm -v \"$AQUI/target\":/t eclipse-temurin:25-jre java -Djarmode=tools -jar /t/order-api-0.0.1-SNAPSHOT.jar list-layers"
 
-nhan "3. Ba Dockerfile, mỗi cái build lần đầu (xóa cache build trước mỗi lần)"
-docker builder prune -af >/dev/null 2>&1
-do_gio "docker build -f Dockerfile.1-hai-giai-doan -t order-api:hai-giai-doan ."
-docker builder prune -af >/dev/null 2>&1
-do_gio "docker build -f Dockerfile.2-cache-thu-vien -t order-api:cache-thu-vien ."
-docker builder prune -af >/dev/null 2>&1
-do_gio "docker build -f Dockerfile.3-layered-jar -t order-api:layered ."
-chay "docker images order-api"
+# Với mỗi Dockerfile: xóa cache, build lần đầu, sửa một dòng code, build lại. Đo riêng từng cái để ba cái không dùng chung cache của nhau.
+do_mot_cai() {
+  local file="$1" tag="$2"
+  nhan "3. $file: build lần đầu rồi sửa một dòng code và build lại"
+  docker builder prune -af >/dev/null 2>&1
+  do_gio "docker build -f $file -t order-api:$tag ."
+  sed -i 's/"khach", "Lan"/"khach", "Minh"/' "$GOC"
+  do_gio "docker build -f $file -t order-api:$tag ."
+  chay "docker history --format 'table {{.Size}}	{{.CreatedBy}}' order-api:$tag | head -n 7"
+  cp /tmp/ThongTinController.java.goc "$GOC"
+}
+do_mot_cai Dockerfile.1-hai-giai-doan hai-giai-doan
+do_mot_cai Dockerfile.2-cache-thu-vien cache-thu-vien
+do_mot_cai Dockerfile.3-layered-jar layered
 
-nhan "4. Các lớp của image layered (từ trên xuống: lớp của mình trước)"
+nhan "4. Dung lượng ba image, và các lớp của image layered (lớp của mình nằm trên cùng)"
+chay "docker images order-api --filter reference='order-api:*-*' --filter reference='order-api:layered'"
 chay "docker history --format 'table {{.Size}}\t{{.CreatedBy}}' order-api:layered | head -n 9"
 
-nhan "5. Sửa một dòng code rồi build lại cả ba (lần này giữ cache)"
-LOP_2=$(lop order-api:cache-thu-vien); LOP_3=$(lop order-api:layered)
-sed -i 's/"khach", "Lan"/"khach", "Minh"/' "$GOC"
-do_gio "docker build -f Dockerfile.1-hai-giai-doan -t order-api:hai-giai-doan ."
-do_gio "docker build -f Dockerfile.2-cache-thu-vien -t order-api:cache-thu-vien ."
-do_gio "docker build -f Dockerfile.3-layered-jar -t order-api:layered ."
-echo "Số lớp của image đổi sau khi sửa một dòng code:"
-echo "  cache-thu-vien: $(so_lop_doi "$LOP_2" "$(lop order-api:cache-thu-vien)") lớp"
-echo "  layered       : $(so_lop_doi "$LOP_3" "$(lop order-api:layered)") lớp"
-echo
-chay "docker history --format 'table {{.Size}}\t{{.CreatedBy}}' order-api:layered | head -n 6"
-
-nhan "6. Chạy image layered"
+nhan "5. Chạy image layered"
 chay "docker run -d --name order-api -p 8081:8080 order-api:layered"
-until curl -sf http://localhost:8081/health >/dev/null; do sleep 1; done
-chay "curl -s http://localhost:8081/thong-tin"
+for i in $(seq 1 60); do curl -sf http://localhost:8081/health >/dev/null && break; sleep 1; done
+chay "curl -s http://localhost:8081/health"
 chay "docker exec order-api id -un"
+chay "docker logs order-api 2>&1 | tail -n 2"
 chay "docker stop order-api"
 docker rm order-api >/dev/null
-
-cp /tmp/ThongTinController.java.goc "$GOC"

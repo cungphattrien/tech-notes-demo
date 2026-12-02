@@ -6,7 +6,9 @@ COPY pom.xml .
 RUN mvn -q dependency:go-offline
 COPY src src
 RUN mvn -q package -DskipTests
-RUN java -Djarmode=tools -jar target/order-api-0.0.1-SNAPSHOT.jar extract --layers --destination /app/extracted
+# Đổi tên jar thành application.jar trước khi giải nén: các lớp sau đó cũng mang tên này, và ENTRYPOINT chạy đúng tên đó
+RUN cp target/order-api-0.0.1-SNAPSHOT.jar application.jar \
+ && java -Djarmode=tools -jar application.jar extract --layers --destination /app/extracted
 
 FROM eclipse-temurin:25-jre
 RUN useradd --system --create-home moc
