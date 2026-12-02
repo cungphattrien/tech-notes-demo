@@ -1,0 +1,13 @@
+# PostgreSQL 17 cho tập này. Cổng 5442 để không đụng tập 1 (5440), tập 2 (5441) và order-api (5432).
+services:
+  db:
+    image: postgres:17
+    container_name: moc-giaodich-db
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: moc-dev
+    ports:
+      - "5442:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
