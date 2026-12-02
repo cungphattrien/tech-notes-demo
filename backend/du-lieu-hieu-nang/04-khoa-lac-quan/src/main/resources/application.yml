@@ -1,0 +1,13 @@
+spring:
+  main:
+    web-application-type: none   # tập này chỉ chạy kịch bản, không mở cổng HTTP
+    banner-mode: off
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5443/flash_sale}
+    username: flash_sale
+    password: flash_sale_dev
+  jpa:
+    open-in-view: false
+logging:
+  level:
+    root: WARN
