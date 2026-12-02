@@ -1,0 +1,21 @@
+# Hai máy trong cùng một mạng Docker: may-chu (chạy ứng dụng, tường lửa, TLS) và khach (chỉ để gõ lệnh).
+# Docker tự có DNS nội bộ trong mạng này, nên khach gọi được may-chu bằng tên.
+services:
+  may-chu:
+    build: .
+    image: moc-mang
+    container_name: moc-may-chu
+    hostname: may-chu
+    command: ["bash", "/kich-ban/may-chu.sh"]
+    cap_add: [NET_ADMIN]     # để iptables chặn một cổng (mô phỏng tường lửa / security group)
+    volumes: [certs:/certs, "./kich-ban:/kich-ban:ro"]
+  khach:
+    image: moc-mang
+    container_name: moc-khach
+    hostname: khach
+    user: moc
+    command: ["sleep", "infinity"]
+    depends_on: [may-chu]
+    volumes: [certs:/certs:ro, "./kich-ban:/kich-ban:ro"]
+volumes:
+  certs:

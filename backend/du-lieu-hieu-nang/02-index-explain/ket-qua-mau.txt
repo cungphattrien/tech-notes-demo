@@ -1,0 +1,178 @@
+=================== thu/00-don-chi-muc.sql
+=================== thu/01-khong-chi-muc.sql
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=32083.20..32083.21 rows=1 width=40) (actual time=42.164..44.693 rows=1 loops=1)
+   Buffers: shared hit=10210 read=9784
+   ->  Gather  (cost=32082.97..32083.18 rows=2 width=40) (actual time=42.029..44.685 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=10210 read=9784
+         ->  Partial Aggregate  (cost=31082.97..31082.98 rows=1 width=40) (actual time=39.959..39.960 rows=1 loops=3)
+               Buffers: shared hit=10210 read=9784
+               ->  Nested Loop  (cost=0.43..31079.71 rows=434 width=12) (actual time=0.415..39.901 rows=348 loops=3)
+                     Buffers: shared hit=10210 read=9784
+                     ->  Parallel Seq Scan on orders o  (cost=0.00..27741.86 rows=290 width=8) (actual time=0.403..38.495 rows=232 loops=3)
+                           Filter: (customer_name = 'Khách 123'::text)
+                           Rows Removed by Filter: 696463
+                           Buffers: shared hit=7072 read=9784
+                     ->  Index Scan using order_lines_pkey on order_lines l  (cost=0.43..11.49 rows=2 width=20) (actual time=0.005..0.005 rows=1 loops=697)
+                           Index Cond: (order_id = o.id)
+                           Buffers: shared hit=3138
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.156 ms
+ Execution Time: 44.718 ms
+(21 rows)
+
+=================== thu/02-tao-chi-muc.sql
+Time: 3058.487 ms (00:03.058)
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=10339.01..10339.02 rows=1 width=40) (actual time=1.460..1.460 rows=1 loops=1)
+   Buffers: shared hit=3837
+   ->  Nested Loop  (cost=10.24..10331.19 rows=1042 width=12) (actual time=0.089..1.402 rows=1045 loops=1)
+         Buffers: shared hit=3837
+         ->  Bitmap Heap Scan on orders o  (cost=9.81..2331.86 rows=695 width=8) (actual time=0.086..0.337 rows=697 loops=1)
+               Recheck Cond: (customer_name = 'Khách 123'::text)
+               Heap Blocks: exact=697
+               Buffers: shared hit=701
+               ->  Bitmap Index Scan on idx_orders_khach  (cost=0.00..9.64 rows=695 width=0) (actual time=0.037..0.037 rows=697 loops=1)
+                     Index Cond: (customer_name = 'Khách 123'::text)
+                     Buffers: shared hit=4
+         ->  Index Scan using order_lines_pkey on order_lines l  (cost=0.43..11.49 rows=2 width=20) (actual time=0.001..0.001 rows=1 loops=697)
+               Index Cond: (order_id = o.id)
+               Buffers: shared hit=3136
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.093 ms
+ Execution Time: 1.472 ms
+(18 rows)
+
+                                           List of relations
+ Schema |       Name       | Type  | Owner | Table  | Persistence | Access method | Size  | Description 
+--------+------------------+-------+-------+--------+-------------+---------------+-------+-------------
+ public | idx_orders_khach | index | moc   | orders | permanent   | btree         | 14 MB | 
+(1 row)
+
+=================== thu/03-ham-tren-cot.sql
+--- Cách 1: bọc cột trong hàm (created_at::date)
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=30930.13..30930.14 rows=1 width=8) (actual time=57.661..60.382 rows=1 loops=1)
+   ->  Gather  (cost=30929.92..30930.13 rows=2 width=8) (actual time=57.555..60.373 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Partial Aggregate  (cost=29929.92..29929.93 rows=1 width=8) (actual time=55.207..55.207 rows=1 loops=3)
+               ->  Parallel Seq Scan on orders  (cost=0.00..29919.03 rows=4354 width=0) (actual time=34.016..55.132 rows=1625 loops=3)
+                     Filter: ((created_at)::date = '2026-06-15'::date)
+                     Rows Removed by Filter: 695070
+ Planning Time: 0.079 ms
+ Execution Time: 60.405 ms
+(10 rows)
+
+--- Cách 2: so cột trần với một khoảng
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=150.92..150.93 rows=1 width=8) (actual time=0.446..0.446 rows=1 loops=1)
+   ->  Index Only Scan using idx_orders_ngay on orders  (cost=0.43..137.31 rows=5444 width=0) (actual time=0.015..0.283 rows=4875 loops=1)
+         Index Cond: ((created_at >= '2026-06-15'::date) AND (created_at < '2026-06-16'::date))
+         Heap Fetches: 0
+ Planning Time: 0.101 ms
+ Execution Time: 0.457 ms
+(6 rows)
+
+=================== thu/04-cot-it-gia-tri.sql
+  status   | so_don  | phan_tram 
+-----------+---------+-----------
+ CANCELLED |  174176 |       8.3
+ DONE      | 1915909 |      91.7
+(2 rows)
+
+--- status = DONE (khoảng 92 phần trăm số dòng)
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=30742.89..30742.90 rows=1 width=8) (actual time=77.963..80.477 rows=1 loops=1)
+   ->  Gather  (cost=30742.68..30742.89 rows=2 width=8) (actual time=77.871..80.472 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Partial Aggregate  (cost=29742.68..29742.69 rows=1 width=8) (actual time=76.006..76.007 rows=1 loops=3)
+               ->  Parallel Seq Scan on orders  (cost=0.00..27741.86 rows=800328 width=0) (actual time=0.008..55.657 rows=638636 loops=3)
+                     Filter: (status = 'DONE'::text)
+                     Rows Removed by Filter: 58059
+ Planning Time: 0.067 ms
+ Execution Time: 80.497 ms
+(10 rows)
+
+--- status = CANCELLED (khoảng 8 phần trăm số dòng)
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3962.37..3962.38 rows=1 width=8) (actual time=13.418..13.419 rows=1 loops=1)
+   ->  Index Only Scan using idx_orders_status on orders  (cost=0.43..3539.12 rows=169297 width=0) (actual time=0.035..8.302 rows=174176 loops=1)
+         Index Cond: (status = 'CANCELLED'::text)
+         Heap Fetches: 0
+ Planning Time: 0.064 ms
+ Execution Time: 13.437 ms
+(6 rows)
+
+=================== thu/05-chi-muc-ghep.sql
+--- A. khách + tháng 6, chỉ có chỉ mục đơn trên customer_name
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=2335.29..2335.30 rows=1 width=8) (actual time=0.457..0.457 rows=1 loops=1)
+   ->  Bitmap Heap Scan on orders  (cost=9.65..2335.15 rows=57 width=0) (actual time=0.268..0.454 rows=57 loops=1)
+         Recheck Cond: (customer_name = 'Khách 123'::text)
+         Filter: ((created_at >= '2026-06-01'::date) AND (created_at < '2026-07-01'::date))
+         Rows Removed by Filter: 640
+         Heap Blocks: exact=697
+         ->  Bitmap Index Scan on idx_orders_khach  (cost=0.00..9.63 rows=694 width=0) (actual time=0.042..0.042 rows=697 loops=1)
+               Index Cond: (customer_name = 'Khách 123'::text)
+ Planning Time: 0.039 ms
+ Execution Time: 0.466 ms
+(10 rows)
+
+--- B. cùng truy vấn A, có chỉ mục ghép (customer_name, created_at)
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=5.85..5.86 rows=1 width=8) (actual time=0.020..0.020 rows=1 loops=1)
+   ->  Index Only Scan using idx_orders_khach_ngay on orders  (cost=0.43..5.71 rows=57 width=0) (actual time=0.013..0.017 rows=57 loops=1)
+         Index Cond: ((customer_name = 'Khách 123'::text) AND (created_at >= '2026-06-01'::date) AND (created_at < '2026-07-01'::date))
+         Heap Fetches: 0
+ Planning Time: 0.035 ms
+ Execution Time: 0.030 ms
+(6 rows)
+
+--- C. chỉ lọc theo ngày, vẫn chỉ có chỉ mục ghép (cột đầu là customer_name)
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=30924.84..30924.85 rows=1 width=8) (actual time=37.928..40.380 rows=1 loops=1)
+   ->  Gather  (cost=30924.62..30924.83 rows=2 width=8) (actual time=37.828..40.374 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Partial Aggregate  (cost=29924.62..29924.63 rows=1 width=8) (actual time=36.206..36.207 rows=1 loops=3)
+               ->  Parallel Seq Scan on orders  (cost=0.00..29919.03 rows=2237 width=0) (actual time=20.567..36.144 rows=1625 loops=3)
+                     Filter: ((created_at >= '2026-06-15'::date) AND (created_at < '2026-06-16'::date))
+                     Rows Removed by Filter: 695070
+ Planning Time: 0.064 ms
+ Execution Time: 40.399 ms
+(10 rows)
+
+=================== thu/06-chi-phi-ghi.sql
+Time: 8.458 ms
+--- Không chỉ mục
+Time: 317.192 ms
+Time: 7.841 ms
+Time: 309.841 ms
+Time: 13.916 ms
+Time: 4.162 ms
+Time: 3.772 ms
+Time: 3.594 ms
+--- Ba chỉ mục
+Time: 4405.721 ms (00:04.406)
+Time: 12.186 ms
+Time: 4832.471 ms (00:04.832)
+ bang  | ba_chi_muc 
+-------+------------
+ 28 MB | 29 MB
+(1 row)
+
