@@ -1,0 +1,6 @@
+target
+.git
+*.md
+ket-qua-mau.txt
+chay-demo.sh
+Dockerfile.*

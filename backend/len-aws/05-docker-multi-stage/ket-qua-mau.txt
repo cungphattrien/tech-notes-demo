@@ -1,0 +1,84 @@
+
+################ 1. Image nền: JDK và JRE
+$ docker images eclipse-temurin
+IMAGE                    ID             DISK USAGE   CONTENT SIZE   EXTRA
+eclipse-temurin:25-jdk   ce2ef9d2d67a        616MB          162MB        
+eclipse-temurin:25-jre   9d77fb5aea60        480MB          122MB        
+[mã thoát 0]
+
+
+################ 2. Build jar để xem các lớp mà Spring Boot tách được (Maven trong container)
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/05-docker-multi-stage":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
+-> mất 41.6 giây
+
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/05-docker-multi-stage/target":/t eclipse-temurin:25-jre java -Djarmode=tools -jar /t/order-api-0.0.1-SNAPSHOT.jar list-layers
+dependencies
+spring-boot-loader
+snapshot-dependencies
+application
+[mã thoát 0]
+
+
+################ 3. Ba Dockerfile, mỗi cái build lần đầu (xóa cache build trước mỗi lần)
+$ docker build -f Dockerfile.1-hai-giai-doan -t order-api:hai-giai-doan .
+-> mất 50.5 giây
+
+$ docker build -f Dockerfile.2-cache-thu-vien -t order-api:cache-thu-vien .
+-> mất 88.7 giây
+
+$ docker build -f Dockerfile.3-layered-jar -t order-api:layered .
+-> mất 87.3 giây
+
+$ docker images order-api
+IMAGE                      ID             DISK USAGE   CONTENT SIZE   EXTRA
+order-api:1                86e9d04b70a5        648MB          175MB        
+order-api:2                1744d7699867        830MB          239MB        
+order-api:cache-thu-vien   06cb412dc797        513MB          136MB        
+order-api:hai-giai-doan    04a9ef0fd3fb        513MB          136MB        
+order-api:layered          e65f68653778        513MB          135MB        
+[mã thoát 0]
+
+
+################ 4. Các lớp của image layered (từ trên xuống: lớp của mình trước)
+$ docker history --format 'table {{.Size}}\t{{.CreatedBy}}' order-api:layered | head -n 9
+SIZE      CREATED BY
+0B        ENTRYPOINT ["java" "-jar" "application.jar"]
+0B        EXPOSE [8080/tcp]
+16.4kB    COPY --chown=moc:moc /app/extracted/applicat…
+4.1kB     COPY --chown=moc:moc /app/extracted/snapshot…
+4.1kB     COPY --chown=moc:moc /app/extracted/spring-b…
+19.8MB    COPY --chown=moc:moc /app/extracted/dependen…
+8.19kB    WORKDIR /app
+0B        USER moc
+[mã thoát 0]
+
+
+################ 5. Sửa một dòng code rồi build lại cả ba (lần này giữ cache)
+$ docker build -f Dockerfile.1-hai-giai-doan -t order-api:hai-giai-doan .
+-> mất 41.0 giây
+
+$ docker build -f Dockerfile.2-cache-thu-vien -t order-api:cache-thu-vien .
+-> mất 6.2 giây
+
+$ docker build -f Dockerfile.3-layered-jar -t order-api:layered .
+-> mất 2.9 giây
+
+Số lớp của image đổi sau khi sửa một dòng code:
+  cache-thu-vien: 2 lớp
+  layered       : 1 lớp
+
+$ docker history --format 'table {{.Size}}\t{{.CreatedBy}}' order-api:layered | head -n 6
+SIZE      CREATED BY
+0B        ENTRYPOINT ["java" "-jar" "application.jar"]
+0B        EXPOSE [8080/tcp]
+16.4kB    COPY --chown=moc:moc /app/extracted/applicat…
+4.1kB     COPY --chown=moc:moc /app/extracted/snapshot…
+4.1kB     COPY --chown=moc:moc /app/extracted/spring-b…
+[mã thoát 0]
+
+
+################ 6. Chạy image layered
+$ docker run -d --name order-api -p 8081:8080 order-api:layered
+3a05436ca8810013cb8c71e1fbe6f37ba8db2e9a6b6c7bb331c65cfe72d2a4da
+[mã thoát 0]
+

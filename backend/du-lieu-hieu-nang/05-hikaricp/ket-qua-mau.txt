@@ -1,0 +1,65 @@
+$ docker compose run --rm thu
+=== 1. Cấu hình mặc định của pool do Spring Boot tạo ===
+loại pool          : HikariDataSource
+maximumPoolSize    : 10
+minimumIdle        : -1  (-1: không đặt, pool giữ đủ maximumPoolSize kết nối)
+connectionTimeout  : 30000 ms
+idleTimeout        : 600000 ms
+maxLifetime        : 1800000 ms
+max_connections của PostgreSQL: 100
+
+=== 2. 400 truy vấn, 100 luồng gọi cùng lúc, đổi kích thước pool ===
+-- Truy vấn nặng CPU
+pool          thời gian truy vấn mỗi giây
+1              27584 ms               15
+2              14257 ms               28
+4               8150 ms               49
+8               6203 ms               64
+16              5498 ms               73
+32              5519 ms               72
+64              5623 ms               71
+-- Truy vấn chủ yếu là chờ (20 ms)
+pool          thời gian truy vấn mỗi giây
+1               8185 ms               49
+2               4085 ms               98
+4               2045 ms              196
+8               1021 ms              392
+16               511 ms              783
+32               266 ms             1504
+64               143 ms             2797
+
+=== 3. Pool 2 kết nối, connectionTimeout 500 ms, 10 yêu cầu mỗi yêu cầu giữ kết nối 300 ms ===
+thành công: 4, lỗi: 6
+thông báo lỗi: thu-2 - Connection is not available, request timed out after 500ms (total=2, active=2, idle=0, waiting=0)
+
+=== 4. Giữ một kết nối 3 giây trong khi leakDetectionThreshold là 2 giây ===
+Connection leak detection triggered for org.postgresql.jdbc.PgConnection@2264ea32 on thread main, stack trace follows
+java.lang.Exception: Apparent connection leak detected
+	at com.zaxxer.hikari.HikariDataSource.getConnection(HikariDataSource.java:99)
+	at vn.moc.hikari.PhongThiNghiem.thiNghiem4RoKetNoi(PhongThiNghiem.java:111)
+	at vn.moc.hikari.PhongThiNghiem.run(PhongThiNghiem.java:52)
+	at org.springframework.boot.SpringApplication.lambda$callRunner$0(SpringApplication.java:776)
+	at org.springframework.util.function.ThrowingConsumer$1.acceptWithException(ThrowingConsumer.java:82)
+	at org.springframework.util.function.ThrowingConsumer.accept(ThrowingConsumer.java:60)
+	at org.springframework.util.function.ThrowingConsumer$1.accept(ThrowingConsumer.java:86)
+	at org.springframework.boot.SpringApplication.callRunner(SpringApplication.java:788)
+	at org.springframework.boot.SpringApplication.callRunner(SpringApplication.java:776)
+	at org.springframework.boot.SpringApplication.lambda$callRunners$0(SpringApplication.java:764)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.SortedOps$SizedRefSortingSink.end(SortedOps.java:357)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:571)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at org.springframework.boot.SpringApplication.callRunners(SpringApplication.java:764)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:316)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1353)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1342)
+	at vn.moc.hikari.HikariLabApplication.main(HikariLabApplication.java:9)
+
+=== 5. Pool 150 kết nối, 150 yêu cầu cùng giữ kết nối 1 giây, PostgreSQL cho 100 ===
+thành công: 148, lỗi: 2
+thông báo lỗi của HikariCP: thu-150 - Connection is not available, request timed out after 3000ms (total=74, active=74, idle=0, waiting=0)
+JDBC thuần mở được 90 kết nối rồi bị từ chối: FATAL: sorry, too many clients already

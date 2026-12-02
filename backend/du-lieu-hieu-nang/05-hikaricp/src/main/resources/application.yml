@@ -1,0 +1,14 @@
+spring:
+  main:
+    web-application-type: none   # tập này chỉ chạy kịch bản, không mở cổng HTTP
+    banner-mode: off
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5444/hikari_lab}
+    username: hikari_lab
+    password: hikari_lab_dev
+logging:
+  level:
+    root: WARN
+    com.zaxxer.hikari: WARN
+  pattern:
+    console: "%msg%n"
