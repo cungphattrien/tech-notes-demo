@@ -12,5 +12,5 @@ docker exec -i moc-baocao-db psql -U moc -d moc < bao-cao/03-luy-ke-window.sql
 ```
 
 Các file trong `bao-cao/` chạy theo thứ tự 01 → 11, mỗi file có một dòng chú thích đầu file. `06-top-mon-loi.sql` cố ý báo lỗi
-`window functions are not allowed in WHERE`. `11-bao-cao-ca-nam.sql` bật `\timing`; thời gian là của máy đo (12 nhân, Docker Desktop).
+`window functions are not allowed in WHERE`. `11-bao-cao-ca-nam.sql` bật `\timing`; thời gian là của máy đo (12 nhân, Docker Desktop). `12-luy-ke-ca-nam-hai-cach.sql` đo riêng cách tính lũy kế bằng truy vấn con và bằng window function trên 359 ngày có bán.
 Dọn: `docker compose down -v`.
