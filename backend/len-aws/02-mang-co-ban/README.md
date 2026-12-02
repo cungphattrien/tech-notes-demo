@@ -1,7 +1,7 @@
 # Tập 2 (chặng 4): Mạng cơ bản cho backend, TCP/IP, DNS và HTTPS/TLS
 
 Series: Deploy Spring Boot lên AWS bằng CI/CD (`deploy-spring-boot-aws`). Tập này độc lập, không cần `order-api`.
-Hai container trong cùng một mạng Docker: `may-chu` (chạy `MayChuMoc.java` ở cổng 8080 và 8081, lớp TLS bằng `socat` ở cổng 8443,
+Hai container trong cùng một mạng Docker: `may-chu` (chạy `MayChuMoc.java`, bản tối thiểu chỉ có `/health`, ở cổng 8080 và 8081, lớp TLS bằng `socat` ở cổng 8443,
 `iptables` chặn cổng 8081, cổng 8082 không ai lắng nghe) và `khach` (chỉ để gõ lệnh). Chứng chỉ do một CA riêng của demo cấp
 (`Moc Demo CA`), tạo lúc `may-chu` khởi động và lưu trong volume `certs`; không có khóa hay chứng chỉ nào nằm trong repo.
 Dữ liệu quán Mộc là minh họa; địa chỉ IP (192.168.0.x) do Docker cấp nên có thể khác trên máy bạn.
