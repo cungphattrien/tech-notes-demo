@@ -1,0 +1,8 @@
+# Profile "thu": chỉ chạy các thí nghiệm thuật toán, không mở cổng HTTP.
+spring:
+  main:
+    web-application-type: none
+  data:
+    redis:
+      timeout: 2s                # nới thời gian chờ cho lần kết nối đầu tiên của kịch bản (API HTTP vẫn dùng 300 ms)
+      connect-timeout: 2s

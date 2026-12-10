@@ -1,0 +1,20 @@
+# Workflow cố ý viết sai để xem actionlint báo gì. Không dùng thật.
+name: CI sai
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: mvn -B verify
+        env:
+          MAT_KHAU: ${{ secrets.MAT_KHAU }
+  image:
+    needs: tets
+    runs-on: ubuntu-lastest
+    steps:
+      - run: echo ${{ github.evnt_name }}

@@ -1,0 +1,47 @@
+# Redis, một container chạy kịch bản thuật toán (thu) và một container chạy API có giới hạn tốc độ (app). Chỉ cần Docker.
+services:
+  redis:
+    image: redis:8
+    container_name: moc-gioihan-redis
+    ports:
+      - "6382:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  thu:
+    image: maven:3.9-eclipse-temurin-25
+    profiles: ["thu"]            # docker compose run --rm thu: chạy các thí nghiệm thuật toán rồi thoát
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=thu"]
+
+  app:
+    image: maven:3.9-eclipse-temurin-25
+    profiles: ["app"]            # docker compose --profile app up -d app: chạy API ở cổng 8082 trên máy bạn
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+    ports:
+      - "8082:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run"]
+
+volumes:
+  m2:

@@ -1,0 +1,18 @@
+spring:
+  main:
+    banner-mode: off
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6382}
+      timeout: 300ms             # chờ Redis trả lời tối đa 300 ms mỗi lệnh (mặc định của Lettuce là 60 giây)
+      connect-timeout: 500ms
+moc:
+  gioi-han:
+    so-luong: 5                  # tối đa 5 request
+    cua-so-ms: 10000             # trong 10 giây, cho mỗi khóa (API key hoặc địa chỉ người gọi)
+logging:
+  level:
+    root: WARN
+  pattern:
+    console: "%msg%n"
