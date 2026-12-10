@@ -1,0 +1,33 @@
+# Bản cố ý thiếu: app chỉ khai báo "chạy sau" postgres và redis (depends_on dạng danh sách), không đợi chúng sẵn sàng.
+# Dùng để xem chuyện gì xảy ra: docker compose -f compose.sai.yaml up -d --build
+services:
+  postgres:
+    image: postgres:17
+    # Mô phỏng một database khởi động chậm (ví dụ đang khôi phục dữ liệu): chờ 15 giây rồi mới chạy PostgreSQL thật.
+    entrypoint: ["bash", "-c", "sleep 15; exec docker-entrypoint.sh postgres"]
+    environment:
+      POSTGRES_DB: order_api
+      POSTGRES_USER: order_api
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-moc-dev}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8
+
+  app:
+    build: .
+    image: order-api:compose
+    ports:
+      - "8081:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_api
+      SPRING_DATASOURCE_USERNAME: order_api
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-moc-dev}
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  pgdata:

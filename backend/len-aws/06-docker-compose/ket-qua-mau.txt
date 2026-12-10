@@ -1,0 +1,177 @@
+
+################ 1. Build image của app (dùng chung cho hai file compose)
+$ docker compose build
+-> mất 2.1 giây
+
+
+################ 2. Bản thiếu: app không đợi PostgreSQL sẵn sàng (compose.sai.yaml)
+$ docker compose -f compose.sai.yaml up -d
+ Network 06-docker-compose_default Creating 
+ Network 06-docker-compose_default Creating 
+ Volume 06-docker-compose_pgdata Creating 
+ Volume 06-docker-compose_pgdata Creating 
+ Volume 06-docker-compose_pgdata Created 
+ Volume 06-docker-compose_pgdata Created 
+ Network 06-docker-compose_default Created 
+ Network 06-docker-compose_default Created 
+ Container 06-docker-compose-redis-1 Creating 
+ Container 06-docker-compose-postgres-1 Creating 
+ Container 06-docker-compose-redis-1 Created 
+ Container 06-docker-compose-postgres-1 Created 
+ Container 06-docker-compose-app-1 Creating 
+ Container 06-docker-compose-app-1 Created 
+ Container 06-docker-compose-postgres-1 Starting 
+ Container 06-docker-compose-redis-1 Starting 
+ Container 06-docker-compose-postgres-1 Started 
+ Container 06-docker-compose-redis-1 Started 
+ Container 06-docker-compose-app-1 Starting 
+ Container 06-docker-compose-app-1 Started 
+[mã thoát 0]
+
+$ docker compose -f compose.sai.yaml ps -a --format 'table {{.Service}}\t{{.Status}}'
+SERVICE    STATUS
+app        Exited (1) 19 seconds ago
+postgres   Up 26 seconds
+redis      Up 26 seconds
+[mã thoát 0]
+
+$ docker compose -f compose.sai.yaml logs app 2>&1 | grep -m 3 -E 'refused|Unable to obtain|FlywayException|Application run failed'
+app-1  | 2026-12-10T02:04:20.706Z  WARN 1 --- [           main] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'donController' defined in URL [jar:file:/app/application.jar!/vn/moc/orderapi/DonController.class]: Unsatisfied dependency expressed through constructor parameter 0: Error creating bean with name 'jdbcClient' defined in class path resource [org/springframework/boot/jdbc/autoconfigure/JdbcClientAutoConfiguration.class]: Failed to initialize dependency 'flywayInitializer' of JdbcClient bean 'jdbcClient': Error creating bean with name 'flywayInitializer' defined in class path resource [org/springframework/boot/flyway/autoconfigure/FlywayAutoConfiguration$FlywayConfiguration.class]: Unable to obtain connection from database: Connection to postgres:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+app-1  | Message    : Connection to postgres:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+app-1  | 2026-12-10T02:04:20.752Z ERROR 1 --- [           main] o.s.boot.SpringApplication               : Application run failed
+[mã thoát 0]
+
+
+################ 3. Bản đúng: depends_on kèm healthcheck (compose.yaml)
+$ docker compose up -d
+ Network 06-docker-compose_default Creating 
+ Volume 06-docker-compose_pgdata Creating 
+ Volume 06-docker-compose_pgdata Creating 
+ Network 06-docker-compose_default Creating 
+ Volume 06-docker-compose_pgdata Created 
+ Volume 06-docker-compose_pgdata Created 
+ Network 06-docker-compose_default Created 
+ Network 06-docker-compose_default Created 
+ Container 06-docker-compose-redis-1 Creating 
+ Container 06-docker-compose-postgres-1 Creating 
+ Container 06-docker-compose-redis-1 Created 
+ Container 06-docker-compose-postgres-1 Created 
+ Container 06-docker-compose-app-1 Creating 
+ Container 06-docker-compose-app-1 Created 
+ Container 06-docker-compose-postgres-1 Starting 
+ Container 06-docker-compose-redis-1 Starting 
+ Container 06-docker-compose-postgres-1 Started 
+ Container 06-docker-compose-postgres-1 Waiting 
+ Container 06-docker-compose-redis-1 Started 
+ Container 06-docker-compose-redis-1 Waiting 
+ Container 06-docker-compose-redis-1 Healthy 
+ Container 06-docker-compose-postgres-1 Healthy 
+ Container 06-docker-compose-app-1 Starting 
+ Container 06-docker-compose-app-1 Started 
+[mã thoát 0]
+
+$ docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+SERVICE    STATUS                    PORTS
+app        Up 8 seconds              0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp
+postgres   Up 12 seconds (healthy)   5432/tcp
+redis      Up 12 seconds (healthy)   6379/tcp
+[mã thoát 0]
+
+$ curl -s http://localhost:8081/thong-tin
+{"may":"d2471a569034","redis":"PONG","postgres":"17.12"}[mã thoát 0]
+
+$ curl -s -X POST http://localhost:8081/don -H 'Content-Type: application/json; charset=utf-8' --data-binary @don-mau.json
+{"id":1}[mã thoát 0]
+
+$ curl -s http://localhost:8081/don
+{"soDon":1}[mã thoát 0]
+
+$ curl -s http://localhost:8081/luot-xem
+{"luotXem":1}[mã thoát 0]
+
+$ curl -s http://localhost:8081/luot-xem
+{"luotXem":2}[mã thoát 0]
+
+
+################ 4. Cấu hình đi vào app qua biến môi trường, và app gọi PostgreSQL, Redis bằng tên
+$ docker compose exec app env | grep -E '^SPRING_' | sed 's/PASSWORD=.*/PASSWORD=***/'
+SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/order_api
+SPRING_DATASOURCE_USERNAME=order_api
+SPRING_DATASOURCE_PASSWORD=***
+SPRING_DATA_REDIS_HOST=redis
+[mã thoát 0]
+
+$ docker compose exec app getent hosts postgres redis
+192.168.96.2    postgres
+192.168.96.3    redis
+[mã thoát 0]
+
+
+################ 5. down không có -v: container bị xóa, nhưng volume của PostgreSQL còn
+$ docker compose down
+ Container 06-docker-compose-app-1 Stopping 
+ Container 06-docker-compose-app-1 Stopped 
+ Container 06-docker-compose-app-1 Removing 
+ Container 06-docker-compose-app-1 Removed 
+ Container 06-docker-compose-redis-1 Stopping 
+ Container 06-docker-compose-postgres-1 Stopping 
+ Container 06-docker-compose-redis-1 Stopped 
+ Container 06-docker-compose-redis-1 Removing 
+ Container 06-docker-compose-redis-1 Removed 
+ Container 06-docker-compose-postgres-1 Stopped 
+ Container 06-docker-compose-postgres-1 Removing 
+ Container 06-docker-compose-postgres-1 Removed 
+ Network 06-docker-compose_default Removing 
+ Network 06-docker-compose_default Removed 
+[mã thoát 0]
+
+$ docker compose up -d
+ Network 06-docker-compose_default Creating 
+ Network 06-docker-compose_default Creating 
+ Network 06-docker-compose_default Created 
+ Network 06-docker-compose_default Created 
+ Container 06-docker-compose-redis-1 Creating 
+ Container 06-docker-compose-postgres-1 Creating 
+ Container 06-docker-compose-redis-1 Created 
+ Container 06-docker-compose-postgres-1 Created 
+ Container 06-docker-compose-app-1 Creating 
+ Container 06-docker-compose-app-1 Created 
+ Container 06-docker-compose-postgres-1 Starting 
+ Container 06-docker-compose-redis-1 Starting 
+ Container 06-docker-compose-postgres-1 Started 
+ Container 06-docker-compose-postgres-1 Waiting 
+ Container 06-docker-compose-redis-1 Started 
+ Container 06-docker-compose-redis-1 Waiting 
+ Container 06-docker-compose-postgres-1 Healthy 
+ Container 06-docker-compose-redis-1 Healthy 
+ Container 06-docker-compose-app-1 Starting 
+ Container 06-docker-compose-app-1 Started 
+[mã thoát 0]
+
+$ curl -s http://localhost:8081/don
+{"soDon":1}[mã thoát 0]
+
+$ curl -s http://localhost:8081/luot-xem
+{"luotXem":1}[mã thoát 0]
+
+
+################ 6. Dọn: down -v xóa cả volume
+$ docker compose down -v
+ Container 06-docker-compose-app-1 Stopping 
+ Container 06-docker-compose-app-1 Stopped 
+ Container 06-docker-compose-app-1 Removing 
+ Container 06-docker-compose-app-1 Removed 
+ Container 06-docker-compose-postgres-1 Stopping 
+ Container 06-docker-compose-redis-1 Stopping 
+ Container 06-docker-compose-redis-1 Stopped 
+ Container 06-docker-compose-redis-1 Removing 
+ Container 06-docker-compose-postgres-1 Stopped 
+ Container 06-docker-compose-postgres-1 Removing 
+ Container 06-docker-compose-redis-1 Removed 
+ Container 06-docker-compose-postgres-1 Removed 
+ Network 06-docker-compose_default Removing 
+ Volume 06-docker-compose_pgdata Removing 
+ Volume 06-docker-compose_pgdata Removed 
+ Network 06-docker-compose_default Removed 
+[mã thoát 0]
+

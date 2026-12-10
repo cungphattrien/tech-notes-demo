@@ -1,0 +1,13 @@
+spring:
+  main:
+    web-application-type: none   # tập này chỉ chạy kịch bản, không mở cổng HTTP
+    banner-mode: off
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+logging:
+  level:
+    root: WARN
+  pattern:
+    console: "%msg%n"

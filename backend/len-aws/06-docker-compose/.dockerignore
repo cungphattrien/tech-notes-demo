@@ -1,0 +1,8 @@
+target
+.git
+.env
+*.md
+ket-qua-mau.txt
+chay-demo.sh
+compose*.yaml
+don-mau.json
