@@ -1,0 +1,18 @@
+spring:
+  main:
+    banner-mode: off
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          enabled: true          # thử lại ngay trong consumer khi xử lý ném lỗi
+          max-retries: 2         # thử lại tối đa 2 lần sau lần đầu: tổng cộng 3 lần
+          initial-interval: 500ms
+          multiplier: 2
+        default-requeue-rejected: false   # hết lần thử thì không trả lại hàng đợi mà đẩy sang dead letter
+logging:
+  level:
+    root: WARN
+    vn.moc: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %msg%n"

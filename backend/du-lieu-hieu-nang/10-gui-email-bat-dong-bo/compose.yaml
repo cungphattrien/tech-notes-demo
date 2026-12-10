@@ -1,0 +1,46 @@
+# RabbitMQ, Mailpit (máy chủ SMTP giả, có giao diện xem thư) và ứng dụng Spring Boot. Chỉ cần Docker.
+services:
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    container_name: moc-email-rabbit
+    ports:
+      - "5674:5672"
+      - "15674:15672"     # giao diện quản trị http://localhost:15674 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: moc-email-mailpit
+    ports:
+      - "8026:8025"       # giao diện và API http://localhost:8026
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: maven:3.9-eclipse-temurin-25
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+    ports:
+      - "8083:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run"]
+
+volumes:
+  m2:
