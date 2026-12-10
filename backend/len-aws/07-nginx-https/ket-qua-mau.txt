@@ -1,0 +1,92 @@
+
+################ 1. Chạy nginx và ứng dụng; chỉ nginx mở cổng ra máy
+$ docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+SERVICE   STATUS         PORTS
+app       Up 5 seconds   8080/tcp
+nginx     Up 4 seconds   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 0.0.0.0:8443->443/tcp, [::]:8443->443/tcp
+[mã thoát 0]
+
+$ curl -sS --connect-timeout 3 http://localhost:8081/health
+curl: (28) Failed to connect to localhost port 8081: Timed out
+[mã thoát 28]
+
+
+################ 2. HTTP chuyển sang HTTPS
+$ curl -si http://localhost:8080/health
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.30.9
+Date: Thu, 10 Dec 2026 03:05:10 GMT
+Content-Type: text/html
+Content-Length: 169
+Connection: keep-alive
+Location: https://localhost:8443/health
+
+<html>
+<head><title>301 Moved Permanently</title></head>
+<body>
+<center><h1>301 Moved Permanently</h1></center>
+<hr><center>nginx/1.30.9</center>
+</body>
+</html>
+[mã thoát 0]
+
+
+################ 3. HTTPS: chưa tin CA, rồi tin CA của demo
+$ curl -sS https://localhost:8443/health 2>&1 | head -n 1
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+[mã thoát 0]
+
+$ curl -sS --cacert chung-chi/ca.crt https://localhost:8443/health
+ok[mã thoát 0]
+
+$ curl -sv --cacert chung-chi/ca.crt https://localhost:8443/health 2>&1 | grep -iE 'SSL connection|subject:|issuer:|^< HTTP|^< strict-transport'
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+*  subject: CN=localhost
+*  issuer: CN=Moc Demo CA
+< HTTP/1.1 200 
+< Strict-Transport-Security: max-age=60
+[mã thoát 0]
+
+
+################ 4. Ứng dụng thấy gì: khi bỏ qua header X-Forwarded-* (none) và khi tin chúng (framework)
+$ curl -s --cacert chung-chi/ca.crt https://localhost:8443/ai-goi
+{"giaoThuc":"http","diaChiNguoiGoi":"192.168.112.3","host":"localhost","xForwardedFor":"192.168.112.1","xForwardedProto":"https"}[mã thoát 0]
+
+$ curl -s --cacert chung-chi/ca.crt https://localhost:8443/ai-goi
+{"giaoThuc":"https","diaChiNguoiGoi":"192.168.112.1","host":"localhost","xForwardedFor":null,"xForwardedProto":null}[mã thoát 0]
+
+
+################ 5a. Ứng dụng bị dừng hẳn: nginx trả lỗi gì
+$ curl -si --cacert chung-chi/ca.crt https://localhost:8443/health | head -n 1
+HTTP/1.1 504 Gateway Time-out
+[mã thoát 0]
+
+$ docker compose logs nginx 2>&1 | grep '\[error\]' | tail -n 1
+nginx-1  | 2026/12/10 03:05:19 [error] 21#21: *28 upstream timed out (110: Connection timed out) while connecting to upstream, client: 192.168.112.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://192.168.112.2:8080/health", host: "localhost:8443"
+[mã thoát 0]
+
+
+################ 5b. Ứng dụng đang khởi động lại: mã trả về mỗi nửa giây cho tới khi ứng dụng sẵn sàng
+$ docker compose restart app, rồi gọi https://localhost:8443/health mỗi nửa giây
+mã trả về: 502 502 502 502 200 
+
+$ docker compose logs nginx 2>&1 | grep 'Connection refused' | tail -n 1
+nginx-1  | 2026/12/10 03:05:29 [error] 21#21: *44 connect() failed (111: Connection refused) while connecting to upstream, client: 192.168.112.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://192.168.112.2:8080/health", host: "localhost:8443"
+[mã thoát 0]
+
+
+################ 6. Ứng dụng trả lời quá chậm (nginx chờ tối đa 2 giây)
+$ curl -si --cacert chung-chi/ca.crt -w '\n(mat %{time_total} giay)\n' 'https://localhost:8443/cham?giay=5' | grep -E '^HTTP|mat '
+HTTP/1.1 504 Gateway Time-out
+(mat 2.017355 giay)
+[mã thoát 0]
+
+$ curl -s --cacert chung-chi/ca.crt 'https://localhost:8443/cham?giay=1'
+xong sau 1 giây[mã thoát 0]
+
+$ docker compose logs nginx 2>&1 | grep 'timed out' | tail -n 1
+nginx-1  | 2026/12/10 03:05:32 [error] 21#21: *48 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 192.168.112.1, server: localhost, request: "GET /cham?giay=5 HTTP/1.1", upstream: "http://192.168.112.2:8080/cham?giay=5", host: "localhost:8443"
+[mã thoát 0]
+
+
+################ 7. Dọn

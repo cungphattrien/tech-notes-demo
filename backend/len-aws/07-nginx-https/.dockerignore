@@ -1,0 +1,9 @@
+target
+.git
+chung-chi
+nginx
+*.md
+ket-qua-mau.txt
+chay-demo.sh
+tao-chung-chi.sh
+compose*.yaml

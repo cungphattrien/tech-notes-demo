@@ -1,0 +1,19 @@
+spring:
+  main:
+    web-application-type: none   # tập này chỉ chạy kịch bản, không mở cổng HTTP
+    banner-mode: off
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5445/moc}
+    username: moc
+    password: moc-dev
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6381}
+  cache:
+    type: redis                  # lưu cache vào Redis
+logging:
+  level:
+    root: WARN
+  pattern:
+    console: "%msg%n"

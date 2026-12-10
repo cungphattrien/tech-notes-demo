@@ -1,0 +1,51 @@
+# PostgreSQL (2 triệu đơn của quán Mộc, giống tập 2), Redis, và một container chạy kịch bản Java bằng Maven. Chỉ cần Docker.
+services:
+  db:
+    image: postgres:17
+    container_name: moc-cache-db
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: moc-dev   # chỉ dùng trên máy dev
+    shm_size: 256mb              # mặc định Docker chỉ cho 64 MB bộ nhớ chung; nhiều truy vấn song song cần hơn
+    ports:
+      - "5445:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro   # nạp bảng và dữ liệu lần đầu (khoảng một phút)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U moc -d moc"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  redis:
+    image: redis:8
+    container_name: moc-cache-redis
+    ports:
+      - "6381:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  thu:
+    image: maven:3.9-eclipse-temurin-25
+    profiles: ["thu"]            # chỉ chạy khi gọi `docker compose run --rm thu`
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/moc
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"   # trong mạng của Compose, Redis nghe cổng 6379 (6381 chỉ là cổng ánh xạ ra máy bạn)
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=thu"]
+
+volumes:
+  m2:

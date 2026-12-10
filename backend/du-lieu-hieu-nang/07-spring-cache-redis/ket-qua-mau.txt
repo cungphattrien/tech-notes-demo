@@ -1,0 +1,33 @@
+$ docker compose run --rm thu
+=== 1. Báo cáo top 3 món tháng 6/2026: lần đầu và các lần sau ===
+lần 1:   368.9 ms, truy vấn PostgreSQL: 1 lần, kết quả: [MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676], MonBan[ten=Bạc xỉu, soLy=58852]]
+lần 2:    10.3 ms, truy vấn PostgreSQL: 0 lần, kết quả: [MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676], MonBan[ten=Bạc xỉu, soLy=58852]]
+lần 3:     1.7 ms, truy vấn PostgreSQL: 0 lần, kết quả: [MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676], MonBan[ten=Bạc xỉu, soLy=58852]]
+lần 4:     1.3 ms, truy vấn PostgreSQL: 0 lần, kết quả: [MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676], MonBan[ten=Bạc xỉu, soLy=58852]]
+khóa trong Redis: [top-mon::2026-06]
+TTL còn lại của top-mon::2026-06: 60 giây
+
+=== 2. Dữ liệu đổi nhưng cache chưa đổi ===
+trước khi thêm đơn : [MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676], MonBan[ten=Bạc xỉu, soLy=58852]]
+đã thêm 2.000 đơn, mỗi đơn 20 ly Trà đào (tháng 6)
+đọc lại qua cache  : [MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676], MonBan[ten=Bạc xỉu, soLy=58852]]
+sau @CacheEvict    : [MonBan[ten=Trà đào, soLy=80406], MonBan[ten=Bánh mì que, soLy=59682], MonBan[ten=Bánh flan, soLy=59676]]
+
+=== 3. Gọi phương thức có @Cacheable từ chính class đó ===
+lần 1:   217.2 ms, truy vấn PostgreSQL: 1 lần
+lần 2:   204.4 ms, truy vấn PostgreSQL: 1 lần
+
+=== 4. Cache vừa hết hạn đúng lúc 100 người cùng hỏi (3 vòng mỗi cách; TTL của các cache này là 2 giây) ===
+Cách (vòng)                         truy vấn PostgreSQL  thời gian
+không khóa (1)                                      100   12528 ms
+sync = true (1)                                     100   14853 ms
+sync = true + writer có khóa (1)                      3    5358 ms
+làm mới trước khi hết hạn (1)                         0      14 ms
+không khóa (2)                                      100   13563 ms
+sync = true (2)                                     100   11513 ms
+sync = true + writer có khóa (2)                      2    2620 ms
+làm mới trước khi hết hạn (2)                         0       9 ms
+không khóa (3)                                      100   15306 ms
+sync = true (3)                                     100   14331 ms
+sync = true + writer có khóa (3)                      2    3926 ms
+làm mới trước khi hết hạn (3)                         0       7 ms

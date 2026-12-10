@@ -1,0 +1,19 @@
+# Ứng dụng Spring Boot đứng sau nginx. Chỉ nginx mở cổng ra máy bạn: 8080 (HTTP) và 8443 (HTTPS).
+services:
+  app:
+    build: .
+    image: order-api:nginx
+    environment:
+      # none: ứng dụng bỏ qua các header X-Forwarded-*. framework: ứng dụng tin chúng. Đổi bằng biến FORWARD_HEADERS.
+      SERVER_FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS:-none}
+
+  nginx:
+    image: nginx:1.30
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./chung-chi:/etc/nginx/chung-chi:ro      # chứng chỉ do tao-chung-chi.sh tạo, không commit
+    depends_on:
+      - app
