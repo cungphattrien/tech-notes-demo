@@ -1,7 +1,7 @@
 #!/bin/sh
-# Chuẩn bị bằng khóa tạm của "quản trị" (moto không kiểm tra 6 lệnh đầu), rồi dùng khóa của người dùng chỉ được đọc.
+# Chuẩn bị bằng khóa tạm của "quản trị" (moto không kiểm tra 5 lệnh đầu), rồi dùng khóa của người dùng chỉ được đọc.
 export AWS_ACCESS_KEY_ID=quan-tri AWS_SECRET_ACCESS_KEY=quan-tri
-echo "=== 1. Chuẩn bị (6 lệnh) ==="
+echo "=== 1. Chuẩn bị (5 lệnh) ==="
 aws s3api create-bucket --bucket moc-anh-mon --create-bucket-configuration LocationConstraint=ap-southeast-1 > /dev/null
 aws iam create-user --user-name minh-doc-anh > /dev/null
 POLICY_ARN=$(aws iam create-policy --policy-name chi-doc-moc-anh-mon --policy-document file:///work/chinh-sach-doc-s3.json --query Policy.Arn --output text)

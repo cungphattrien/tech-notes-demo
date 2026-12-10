@@ -1,11 +1,11 @@
-=== 1. Chuẩn bị (6 lệnh) ===
+=== 1. Chuẩn bị (5 lệnh) ===
 đã tạo bucket, người dùng, chính sách arn:aws:iam::123456789012:policy/chi-doc-moc-anh-mon và một access key
-bài này thử với: AKIARZPUZDIKN65JLSV2
+bài này thử với: AKIARZPUZDIKAHHXNAKC
 
 === 2. Dùng khóa của người dùng chỉ được đọc ===
 --- sts get-caller-identity
 {
-    "UserId": "s0lzbgnp7h9i326cur4o",
+    "UserId": "47epga12yomaa2e1msyi",
     "Account": "123456789012",
     "Arn": "arn:aws:iam::123456789012:user/minh-doc-anh"
 }

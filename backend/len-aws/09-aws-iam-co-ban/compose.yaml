@@ -4,8 +4,8 @@ services:
     image: motoserver/moto:latest
     container_name: moc-moto
     environment:
-      # 6 lệnh đầu (chuẩn bị) không bị kiểm tra quyền; từ lệnh thứ 7 trở đi moto kiểm tra chữ ký và chính sách IAM
-      INITIAL_NO_AUTH_ACTION_COUNT: "6"
+      # 5 lệnh đầu (chuẩn bị) không bị kiểm tra quyền; từ lệnh thứ 6 trở đi moto kiểm tra chữ ký và chính sách IAM
+      INITIAL_NO_AUTH_ACTION_COUNT: "5"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
       interval: 3s

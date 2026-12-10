@@ -12,4 +12,4 @@ docker compose --profile thu run --rm thu
 docker compose down -v
 ```
 
-Moto bỏ qua kiểm tra quyền cho `INITIAL_NO_AUTH_ACTION_COUNT` lệnh đầu (ở đây 6, đúng số lệnh chuẩn bị trong `thu.sh`), sau đó kiểm tra chữ ký và chính sách IAM. Nếu bạn thêm hay bớt lệnh chuẩn bị thì phải chỉnh số này. Kết quả mẫu nằm trong `ket-qua-mau.txt`.
+Moto bỏ qua kiểm tra quyền cho `INITIAL_NO_AUTH_ACTION_COUNT` lệnh đầu (ở đây 5, đúng số lệnh chuẩn bị trong `thu.sh`), sau đó kiểm tra chữ ký và chính sách IAM. Nếu bạn thêm hay bớt lệnh chuẩn bị thì phải chỉnh số này. Kết quả mẫu nằm trong `ket-qua-mau.txt`.
