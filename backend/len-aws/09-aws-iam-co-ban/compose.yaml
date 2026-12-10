@@ -1,0 +1,28 @@
+# Mô phỏng AWS bằng moto (không phải AWS thật): một server giả API AWS và một container chạy AWS CLI.
+services:
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto
+    environment:
+      # 6 lệnh đầu (chuẩn bị) không bị kiểm tra quyền; từ lệnh thứ 7 trở đi moto kiểm tra chữ ký và chính sách IAM
+      INITIAL_NO_AUTH_ACTION_COUNT: "6"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  thu:
+    image: amazon/aws-cli:latest
+    profiles: ["thu"]
+    entrypoint: ["/bin/sh", "/work/thu.sh"]
+    volumes:
+      - ./thu.sh:/work/thu.sh:ro
+      - ./chinh-sach-doc-s3.json:/work/chinh-sach-doc-s3.json:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy

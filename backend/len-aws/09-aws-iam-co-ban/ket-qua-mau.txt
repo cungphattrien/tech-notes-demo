@@ -1,0 +1,18 @@
+=== 1. Chuẩn bị (6 lệnh) ===
+đã tạo bucket, người dùng, chính sách arn:aws:iam::123456789012:policy/chi-doc-moc-anh-mon và một access key
+bài này thử với: AKIARZPUZDIKN65JLSV2
+
+=== 2. Dùng khóa của người dùng chỉ được đọc ===
+--- sts get-caller-identity
+{
+    "UserId": "s0lzbgnp7h9i326cur4o",
+    "Account": "123456789012",
+    "Arn": "arn:aws:iam::123456789012:user/minh-doc-anh"
+}
+--- s3 ls s3://moc-anh-mon (được phép đọc)
+OK, bucket đọc được (đang rỗng)
+--- s3 cp lên bucket (không được phép ghi)
+upload failed: ../tmp/anh.txt to s3://moc-anh-mon/anh.txt An error occurred (AccessDenied) when calling the PutObject operation: Access Denied
+--- iam list-users (không được phép dùng IAM)
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the ListUsers operation: User: arn:aws:iam::123456789012:user/minh-doc-anh is not authorized to perform: iam:ListUsers
