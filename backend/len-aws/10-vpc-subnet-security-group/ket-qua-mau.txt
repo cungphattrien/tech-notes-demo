@@ -1,0 +1,18 @@
+=== 1. VPC và các subnet ===
+10.0.1.0/24	ap-southeast-1a
+10.0.11.0/24	ap-southeast-1a
+10.0.21.0/24	ap-southeast-1a
+
+=== 2. Subnet vượt ngoài VPC hoặc chồng lên subnet khác thì bị từ chối ===
+aws: [ERROR]: An error occurred (InvalidSubnet.Range) when calling the CreateSubnet operation: The CIDR '192.168.0.0/24' is invalid.
+aws: [ERROR]: An error occurred (InvalidSubnet.Conflict) when calling the CreateSubnet operation: The CIDR '10.0.1.128/25' conflicts with another subnet
+
+=== 3. Cổng internet và bảng định tuyến: subnet nào là public? ===
+10.0.1.0/24: có đường 0.0.0.0/0 tới igw-xxxx => public
+10.0.11.0/24: không có đường ra internet => private
+10.0.21.0/24: không có đường ra internet => private
+
+=== 4. Security group nối nhau: internet -> ALB -> app -> database ===
+sg-alb: cho cổng 443 từ 0.0.0.0/0
+sg-app: cho cổng 8080 từ sg-alb
+sg-db: cho cổng 5432 từ sg-app
