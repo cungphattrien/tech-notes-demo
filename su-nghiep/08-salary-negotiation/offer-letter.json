@@ -1,0 +1,11 @@
+{
+  "company": "Công ty A",
+  "position": "Junior Frontend Developer (React)",
+  "requiredLevel": "college-or-higher",
+  "grossOfficialSalary": 10000000,
+  "probation": { "from": "2026-12-01", "to": "2027-01-31", "salaryPercent": 85 },
+  "insuranceSalary": null,
+  "month13": null,
+  "salaryReviewDate": null,
+  "note": "A mentor for the first 2 months; works 3 days a week at the office."
+}
