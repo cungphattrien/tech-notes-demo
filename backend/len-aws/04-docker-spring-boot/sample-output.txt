@@ -1,0 +1,108 @@
+
+################ 1. Build the jar with Maven in a container (the volume moc-m2-demo keeps the downloaded libraries)
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/04-docker-spring-boot":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
+-> took 38.7 seconds
+
+$ ls -l target/order-api-0.0.1-SNAPSHOT.jar
+-rw-r--r-- 1 HUYPC 197121 19964379 Dec 11 18:07 target/order-api-0.0.1-SNAPSHOT.jar
+[exit code 0]
+
+
+################ 2. Build the image from the Dockerfile (way 1: copy the jar in)
+$ docker build -t order-api:1 .
+-> took 6.9 seconds
+
+$ docker images order-api:1
+IMAGE         ID             DISK USAGE   CONTENT SIZE   EXTRA
+order-api:1   4dfde518a252        648MB          175MB        
+[exit code 0]
+
+$ docker history order-api:1
+IMAGE          CREATED         CREATED BY                                      SIZE      COMMENT
+4dfde518a252   2 seconds ago   ENTRYPOINT ["java" "-jar" "app.jar"]            0B        buildkit.dockerfile.v0
+<missing>      2 seconds ago   EXPOSE [8080/tcp]                               0B        buildkit.dockerfile.v0
+<missing>      2 seconds ago   COPY target/order-api-0.0.1-SNAPSHOT.jar app…   20MB      buildkit.dockerfile.v0
+<missing>      2 seconds ago   WORKDIR /app                                    8.19kB    buildkit.dockerfile.v0
+<missing>      2 weeks ago     CMD ["jshell"]                                  0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago     ENTRYPOINT ["/__cacert_entrypoint.sh"]          0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago     COPY --chmod=755 entrypoint.sh /__cacert_ent…   12.3kB    buildkit.dockerfile.v0
+<missing>      2 weeks ago     RUN /bin/sh -c set -eux;     echo "Verifying…   4.1kB     buildkit.dockerfile.v0
+<missing>      2 weeks ago     RUN /bin/sh -c set -eux;     ARCH="$(dpkg --…   265MB     buildkit.dockerfile.v0
+<missing>      2 weeks ago     ENV JAVA_VERSION=jdk-25.0.5.1+2                 0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago     RUN /bin/sh -c set -eux;     apt-get update;…   71.1MB    buildkit.dockerfile.v0
+<missing>      2 weeks ago     ENV LANG=en_US.UTF-8 LANGUAGE=en_US:en LC_AL…   0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago     ENV PATH=/opt/java/openjdk/bin:/usr/local/sb…   0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago     ENV JAVA_HOME=/opt/java/openjdk                 0B        buildkit.dockerfile.v0
+<missing>      5 weeks ago     umoci raw add-layer --image /home/buildd/roc…   12.3kB    Add rock control metadata
+<missing>      5 weeks ago     umoci config --image /home/buildd/rockcraft-…   0B        Set annotations
+<missing>      5 weeks ago     umoci config --image /home/buildd/rockcraft-…   0B        Set labels
+<missing>      5 weeks ago     umoci config --image /home/buildd/rockcraft-…   0B        Set default PATH for bare-based rock
+<missing>      5 weeks ago     umoci config --image /home/buildd/rockcraft-…   0B        Set default commands
+<missing>      5 weeks ago     umoci config --image /home/buildd/rockcraft-…   0B        Set entrypoint
+<missing>      5 weeks ago     umoci raw add-layer --image /home/buildd/roc…   117MB     
+[exit code 0]
+
+
+################ 3. Run the container: map port 8081 of the machine to 8080 in the container, pass the shop name through an environment variable
+$ docker run -d --name order-api -p 8081:8080 -e MOC_SHOP_NAME='Moc Saigon' order-api:1
+e046dd4322c5d749cc7564d0dd563700b9f9f65a8dec43a7eb191e704d9a230b
+[exit code 0]
+
+$ curl -s http://localhost:8081/health
+ok[exit code 0]
+
+$ curl -s http://localhost:8081/info
+{"java":"25.0.5.1","shop":"Moc Saigon","host":"e046dd4322c5"}[exit code 0]
+
+$ curl -s http://localhost:8081/orders/7
+{"customer":"Lan","quantity":2,"item":"Milk coffee","id":7}[exit code 0]
+
+$ docker ps --filter name=order-api --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}'
+NAMES       IMAGE         PORTS                                         STATUS
+order-api   order-api:1   0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp   Up 2 seconds
+[exit code 0]
+
+$ docker logs order-api 2>&1 | tail -n 4
+2026-12-11T11:07:39.048Z  INFO 1 --- [           main] com.moc.orderapi.OrderApiApplication     : Started OrderApiApplication in 1.546 seconds (process running for 1.991)
+2026-12-11T11:07:39.349Z  INFO 1 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-11T11:07:39.349Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-11T11:07:39.350Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[exit code 0]
+
+$ docker exec order-api hostname
+e046dd4322c5
+[exit code 0]
+
+
+################ 4. Stop the container
+$ docker stop order-api
+-> took 0.6 seconds
+
+$ docker inspect -f 'exit code of the container: {{.State.ExitCode}}' order-api
+exit code of the container: 143
+[exit code 0]
+
+
+################ 5. Way 2: build the jar inside the Dockerfile (one stage)
+$ docker build -f Dockerfile.build-in-image -t order-api:2 .
+-> took 48.0 seconds
+
+$ docker images order-api
+IMAGE         ID             DISK USAGE   CONTENT SIZE   EXTRA
+order-api:1   4dfde518a252        648MB          175MB        
+order-api:2   48b55a8f5346        830MB          239MB        
+[exit code 0]
+
+
+################ 6. Change one line of code, then build again: way 2 (build in the image)
+$ docker build -f Dockerfile.build-in-image -t order-api:2 .
+-> took 43.4 seconds
+
+
+################ 7. Same changed line, build again with way 1 (Maven outside + copy the jar)
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/04-docker-spring-boot":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
+-> took 5.0 seconds
+
+$ docker build -t order-api:1 .
+-> took 3.4 seconds
+

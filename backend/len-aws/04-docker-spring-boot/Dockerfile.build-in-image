@@ -1,4 +1,4 @@
-# Cách 2: build jar ngay trong Dockerfile, để ai chỉ có Docker cũng dựng được image. Một giai đoạn duy nhất.
+# Way 2: build the jar inside the Dockerfile, so anyone who has only Docker can build the image. A single stage.
 FROM maven:3.9-eclipse-temurin-25
 WORKDIR /app
 COPY . .
