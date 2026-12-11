@@ -1,6 +1,6 @@
 spring:
   main:
-    web-application-type: none   # tập này chỉ chạy kịch bản, không mở cổng HTTP
+    web-application-type: none   # this part only runs the scenario, no HTTP port is opened
     banner-mode: off
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5443/flash_sale}

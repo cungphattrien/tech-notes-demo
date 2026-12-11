@@ -1,4 +1,4 @@
-# PostgreSQL 17 và một container chạy kịch bản bằng Maven. Chỉ cần Docker, không cần cài Java hay Maven.
+# PostgreSQL 17 and a container that runs the scenario with Maven. Only Docker is needed, no Java or Maven installation.
 services:
   db:
     image: postgres:17
@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: flash_sale
       POSTGRES_USER: flash_sale
-      POSTGRES_PASSWORD: flash_sale_dev   # chỉ dùng trên máy dev
+      POSTGRES_PASSWORD: flash_sale_dev   # for the dev machine only
     ports:
       - "5443:5432"
     healthcheck:
@@ -15,19 +15,19 @@ services:
       timeout: 3s
       retries: 30
 
-  thu:
+  scenario:
     image: maven:3.9-eclipse-temurin-25
-    profiles: ["thu"]            # chỉ chạy khi gọi `docker compose run --rm thu`
+    profiles: ["scenario"]            # only runs when you call `docker compose run --rm scenario`
     working_dir: /app
     volumes:
       - .:/app
-      - m2:/root/.m2             # giữ thư viện đã tải giữa các lần chạy
+      - m2:/root/.m2             # keeps the downloaded libraries between runs
     environment:
       DB_URL: jdbc:postgresql://db:5432/flash_sale
     depends_on:
       db:
         condition: service_healthy
-    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=thu"]
+    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=scenario"]
 
 volumes:
   m2:

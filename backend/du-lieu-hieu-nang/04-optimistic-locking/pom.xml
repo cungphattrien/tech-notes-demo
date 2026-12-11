@@ -10,7 +10,7 @@
     <relativePath/>
   </parent>
 
-  <groupId>vn.moc</groupId>
+  <groupId>com.moc</groupId>
   <artifactId>flash-sale</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>flash-sale</name>

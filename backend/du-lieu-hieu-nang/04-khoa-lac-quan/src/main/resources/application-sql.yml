@@ -1,6 +1,0 @@
-# Profile "sql": in câu SQL mà Hibernate gửi (chỉ dùng với MotKhach, không dùng với kịch bản 100 khách vì quá nhiều dòng).
-logging:
-  level:
-    org.hibernate.SQL: DEBUG
-  pattern:
-    console: "    %msg%n"

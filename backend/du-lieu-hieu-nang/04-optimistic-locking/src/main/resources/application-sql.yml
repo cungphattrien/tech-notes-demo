@@ -1,0 +1,6 @@
+# Profile "sql": prints the SQL that Hibernate sends (only use it with OneCustomer, not with the 100-customer scenario because it prints too many lines).
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "    %msg%n"

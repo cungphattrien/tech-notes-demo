@@ -1,0 +1,15 @@
+--- Way 1: no lock
+    select ps1_0.item,ps1_0.quantity from stock ps1_0 where ps1_0.item=?
+    insert into sale_orders (customer,item,quantity) values (?,?,?)
+    update stock set quantity=? where item=?
+--- Way 2: pessimistic lock
+    select ps1_0.item,ps1_0.quantity from stock ps1_0 where ps1_0.item=? for no key update of ps1_0
+    insert into sale_orders (customer,item,quantity) values (?,?,?)
+    update stock set quantity=? where item=?
+--- Way 3: optimistic lock
+    select s1_0.item,s1_0.quantity,s1_0.version from stock s1_0 where s1_0.item=?
+    insert into sale_orders (customer,item,quantity) values (?,?,?)
+    update stock set quantity=?,version=? where item=? and version=?
+--- Way 4: conditional UPDATE
+    update stock ps1_0 set quantity=(ps1_0.quantity-1) where ps1_0.item=? and ps1_0.quantity>0
+    insert into sale_orders (customer,item,quantity) values (?,?,?)

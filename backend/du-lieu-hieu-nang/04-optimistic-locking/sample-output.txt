@@ -1,0 +1,35 @@
+ Container moc-flashsale-db Running 
+ Container moc-flashsale-db Waiting 
+ Container moc-flashsale-db Healthy 
+ Container 04-optimistic-locking-scenario-run-6a2910a33f20 Creating 
+ Container 04-optimistic-locking-scenario-run-6a2910a33f20 Created 
+
+=== Stock has 10 flans, 100 customers each order 1 (default Hikari connection pool: 10) ===
+Strategy (round)              success sold out  gave up   orders    stock oversold       time
+1. no lock (1)                     84       16        0       84        2       74     328 ms
+2. pessimistic lock (1)            10       90        0       10        0        0     401 ms
+3. optimistic lock (1)             10       90        0       10        0        0      70 ms   (retried 58 times)
+4. conditional UPDATE (1)          10       90        0       10        0        0      79 ms
+1. no lock (2)                     78       22        0       78        4       68     300 ms
+2. pessimistic lock (2)            10       90        0       10        0        0     398 ms
+3. optimistic lock (2)             10       90        0       10        0        0      64 ms   (retried 45 times)
+4. conditional UPDATE (2)          10       90        0       10        0        0      79 ms
+1. no lock (3)                     84       16        0       84        2       74     323 ms
+2. pessimistic lock (3)            10       90        0       10        0        0     394 ms
+3. optimistic lock (3)             10       90        0       10        0        0      60 ms   (retried 48 times)
+4. conditional UPDATE (3)          10       90        0       10        0        0      80 ms
+
+=== Stock has 100 flans, 100 customers each order 1 (default Hikari connection pool: 10) ===
+Strategy (round)              success sold out  gave up   orders    stock oversold       time
+1. no lock (1)                    100        0        0      100       91        0     381 ms
+2. pessimistic lock (1)           100        0        0      100        0        0     438 ms
+3. optimistic lock (1)             68        0       32       68       32        0     356 ms   (retried 262 times)
+4. conditional UPDATE (1)         100        0        0      100        0        0     424 ms
+1. no lock (2)                    100        0        0      100       89        0     379 ms
+2. pessimistic lock (2)           100        0        0      100        0        0     438 ms
+3. optimistic lock (2)             70        0       30       70       30        0     358 ms   (retried 265 times)
+4. conditional UPDATE (2)         100        0        0      100        0        0     413 ms
+1. no lock (3)                    100        0        0      100       89        0     387 ms
+2. pessimistic lock (3)           100        0        0      100        0        0     436 ms
+3. optimistic lock (3)             67        0       33       67       33        0     357 ms   (retried 272 times)
+4. conditional UPDATE (3)         100        0        0      100        0        0     408 ms
