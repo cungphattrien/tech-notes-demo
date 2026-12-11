@@ -1,0 +1,32 @@
+##### Part 1: ECR simulated with moto (not AWS) #####
+=== 1. Create the repository: immutable tags, scan on push ===
+name: order-api
+URI: 123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/order-api
+tags: IMMUTABLE
+scan on push: True
+
+=== 2. Lifecycle policy: clean up old images ===
+"description": "Delete untagged images after 7 days"
+"description": "Keep at most 10 images tagged sha-"
+
+=== 3. Login token for docker ===
+got a token (value hidden; on real ECR you use it with: docker login --username AWS --password-stdin <registry>)
+
+=== 4. Push tag v1 twice: the second push must be rejected because tags are immutable ===
+v1
+aws: [ERROR]: An error occurred (ImageAlreadyExistsException) when calling the PutImage operation: Image with digest 'sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' and tag 'v1' already exists in the repository with name 'order-api' i
+
+##### Part 2: push and pull a real image through a local registry (not ECR) #####
+=== 1. Build and tag by commit ===
+built: localhost:5001/order-api:sha-29841c1
+
+=== 2. Push to the registry ===
+localhost:5001/order-api:sha-29841c1
+localhost:5001/order-api:latest
+repositories in the registry: {"repositories":["order-api"]}
+tags of order-api: {"name":"order-api","tags":["latest","sha-29841c1"]}
+
+=== 3. Remove the image locally, then pull it back from the registry ===
+locally: image is gone
+localhost:5001/order-api:sha-29841c1
+GET /health -> 200

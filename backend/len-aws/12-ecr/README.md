@@ -1,20 +1,20 @@
-# Tập 12 (chặng 4): ECR, đẩy Docker image của Spring Boot lên AWS
+# Part 12 (stage 4): ECR, pushing a Spring Boot Docker image to AWS
 
-KHÔNG phải AWS thật. Ba phần:
+This is NOT real AWS. Three parts:
 
-1. `thu.sh` (moto + AWS CLI): MÔ PHỎNG API ECR: tạo repository với tag bất biến và quét khi push, chính sách vòng đời, token đăng nhập, đẩy cùng một tag hai lần. Moto không lưu layer image thật; token do moto sinh không dùng được với ECR.
-2. `day-image.sh`: đẩy và kéo image THẬT (order-api của `../04-docker-spring-boot`) qua registry cục bộ `localhost:5001` (Docker Distribution 3.1.4). Đây không phải ECR và registry này KHÔNG có tag bất biến, quét hay vòng đời.
-3. `workflow/ecr.yml` và `trust-policy-github.json`: mẫu GitHub Actions đẩy image lên ECR bằng OIDC. `actionlint` 1.7.12 xác nhận cú pháp workflow đúng; workflow chưa chạy trên GitHub và chính sách tin cậy chưa tạo trên AWS (thay `<ACCOUNT_ID>`, `<ORG>`, `<REPO>`).
+1. `setup-ecr.sh` (moto + AWS CLI): SIMULATES the ECR API: a repository with immutable tags and scan on push, a lifecycle policy, a login token, pushing the same tag twice. Moto stores no real image layers; the token moto generates does not work with ECR.
+2. `push-image.sh`: pushes and pulls a REAL image (the order-api of `../04-docker-spring-boot`) through the local registry `localhost:5001` (Docker Distribution 3.1.4). This is not ECR, and this registry has NO immutable tags, scanning or lifecycle.
+3. `workflow/ecr.yml` and `trust-policy-github.json`: a GitHub Actions template that pushes an image to ECR with OIDC. `actionlint` 1.7.12 confirms the workflow syntax is valid; the workflow has not run on GitHub and the trust policy has not been created on AWS (replace `<ACCOUNT_ID>`, `<ORG>`, `<REPO>`).
 
-Cần jar `../04-docker-spring-boot/target/order-api-0.0.1-SNAPSHOT.jar` (build bằng `mvn package` ở thư mục đó).
+Needs the jar `../04-docker-spring-boot/target/order-api-0.0.1-SNAPSHOT.jar` (build it with `mvn package` in that folder).
 
-## Chạy
+## Run
 
 ```
 docker compose up -d moto registry
-docker compose --profile thu run --rm thu
-sh day-image.sh
+docker compose --profile setup run --rm setup
+sh push-image.sh   # or just: sh run.sh runs everything and cleans up
 docker compose down -v
 ```
 
-Kết quả mẫu: `ket-qua-mau.txt` (tag `sha-...` lấy từ commit hiện tại của repo demo nên mỗi lần một khác).
+Sample result: `sample-output.txt` (the `sha-...` tag comes from the current commit of the demo repo, so it differs each time).

@@ -1,6 +1,6 @@
-# Hai phần tách biệt:
-# - moto + aws-cli: MÔ PHỎNG API ECR (repository, tag bất biến, quét khi push, vòng đời image, token đăng nhập).
-# - registry: kho image tối giản (Docker Distribution) để đẩy và kéo image THẬT bằng docker. Không phải ECR.
+# Two separate parts:
+# - moto + aws-cli: SIMULATE the ECR API (repository, immutable tags, scan on push, image lifecycle, login token).
+# - registry: a minimal image registry (Docker Distribution) to push and pull REAL images with docker. It is not ECR.
 services:
   moto:
     image: motoserver/moto:latest
@@ -19,19 +19,19 @@ services:
     environment:
       REGISTRY_STORAGE_DELETE_ENABLED: "true"
 
-  thu:
+  setup:
     image: amazon/aws-cli:latest
-    profiles: ["thu"]
-    entrypoint: ["/bin/sh", "/work/thu.sh"]
+    profiles: ["setup"]
+    entrypoint: ["/bin/sh", "/work/setup-ecr.sh"]
     volumes:
-      - ./thu.sh:/work/thu.sh:ro
-      - ./chinh-sach-vong-doi.json:/work/chinh-sach-vong-doi.json:ro
+      - ./setup-ecr.sh:/work/setup-ecr.sh:ro
+      - ./lifecycle-policy.json:/work/lifecycle-policy.json:ro
       - ./manifest.json:/work/manifest.json:ro
     environment:
       AWS_ENDPOINT_URL: http://moto:5000
       AWS_DEFAULT_REGION: ap-southeast-1
-      AWS_ACCESS_KEY_ID: thu
-      AWS_SECRET_ACCESS_KEY: thu
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
       AWS_PAGER: ""
     depends_on:
       moto:

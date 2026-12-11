@@ -2,13 +2,13 @@
   "rules": [
     {
       "rulePriority": 1,
-      "description": "Xóa image không còn tag sau 7 ngày",
+      "description": "Delete untagged images after 7 days",
       "selection": { "tagStatus": "untagged", "countType": "sinceImagePushed", "countUnit": "days", "countNumber": 7 },
       "action": { "type": "expire" }
     },
     {
       "rulePriority": 2,
-      "description": "Giữ tối đa 10 image có tag sha-",
+      "description": "Keep at most 10 images tagged sha-",
       "selection": { "tagStatus": "tagged", "tagPrefixList": ["sha-"], "countType": "imageCountMoreThan", "countNumber": 10 },
       "action": { "type": "expire" }
     }
