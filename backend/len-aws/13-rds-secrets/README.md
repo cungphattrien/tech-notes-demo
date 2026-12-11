@@ -1,16 +1,16 @@
-# Tập 13 (chặng 4): RDS và Secrets Manager, đưa mật khẩu database vào container an toàn
+# Part 13 (stage 4): RDS and Secrets Manager, getting the database password into a container safely
 
-KHÔNG phải AWS thật. Hai phần:
+This is NOT real AWS. Two parts:
 
-1. `thu.sh` (moto + AWS CLI): MÔ PHỎNG RDS (DB instance riêng tư với `--manage-master-user-password`) và Secrets Manager (secret chứa thông tin nối database). Moto không tạo database thật, không xoay mật khẩu thật; trạng thái `available` là do moto trả lời.
-2. `db` (PostgreSQL 17 trong Docker, THẬT) đóng vai database mà RDS sẽ cung cấp. Hai image nối vào nó: `Dockerfile.dung` lấy mật khẩu từ secret lúc khởi động (image không chứa mật khẩu), `Dockerfile.sai` ghi mật khẩu vào image bằng ARG/ENV để so sánh.
+1. `setup-aws.sh` (moto + AWS CLI): SIMULATES RDS (a private DB instance with `--manage-master-user-password`) and Secrets Manager (a secret holding the database connection details). Moto creates no real database and rotates no real password; the `available` status is moto's answer.
+2. `db` (PostgreSQL 17 in Docker, REAL) plays the database RDS would provide. Two images connect to it: `Dockerfile.correct` fetches the password from the secret at startup (the image holds no password), `Dockerfile.wrong` writes the password into the image with ARG/ENV for comparison.
 
-Trong `app-dung`, khóa AWS `thu` chỉ là đồ giả trỏ vào moto; trên AWS thật, quyền đọc secret đến từ IAM role của task hoặc instance, không có access key nào.
+In `app-correct`, the AWS key `test` is only a dummy pointing at moto; on real AWS the permission to read the secret comes from the task's or instance's IAM role, with no access key at all.
 
-## Chạy
+## Run
 
 ```
-sh chay.sh        # cần docker; sinh mật khẩu ngẫu nhiên lúc chạy; tự dọn container và image khi xong
+sh run.sh        # needs docker; generates a random password at run time; removes containers and images when done
 ```
 
-Kết quả mẫu: `ket-qua-mau.txt`.
+Sample result: `sample-output.txt`.

@@ -1,6 +1,0 @@
-# Cách SAI, chỉ để so sánh: mật khẩu được ghi thẳng vào image bằng ARG/ENV.
-FROM alpine:3.22
-RUN apk add --no-cache postgresql17-client
-ARG DB_PASSWORD
-ENV PGHOST=db PGUSER=moc PGDATABASE=moc PGPASSWORD=$DB_PASSWORD
-CMD ["psql", "-tA", "-c", "SELECT 'nối được: current_user=' || current_user"]

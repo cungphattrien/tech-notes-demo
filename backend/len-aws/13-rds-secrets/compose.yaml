@@ -1,6 +1,6 @@
-# - moto + aws-cli: MÔ PHỎNG RDS và Secrets Manager (không có database RDS thật, không có quản lý mật khẩu thật).
-# - db: PostgreSQL 17 THẬT trong container, đóng vai "database mà RDS sẽ cung cấp", để kiểm tra việc nối bằng mật khẩu lấy từ secret.
-# Mật khẩu của db được sinh lúc chạy (biến DB_PASSWORD của script), không nằm trong file nào.
+# - moto + aws-cli: SIMULATE RDS and Secrets Manager (no real RDS database, no real password management).
+# - db: a REAL PostgreSQL 17 in a container, playing "the database RDS would provide", to check connecting with the password read from the secret.
+# The db password is generated at run time (DB_PASSWORD, set by run.sh) and is not stored in any file.
 services:
   moto:
     image: motoserver/moto:latest
@@ -13,57 +13,57 @@ services:
 
   db:
     image: postgres:17
-    container_name: moc-rds-gia
+    container_name: moc-fake-rds
     environment:
       POSTGRES_DB: moc
       POSTGRES_USER: moc
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?chạy bằng chay.sh để có DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run it with run.sh so DB_PASSWORD is set}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U moc -d moc"]
       interval: 3s
       timeout: 5s
       retries: 20
 
-  thu:
+  setup:
     image: amazon/aws-cli:latest
-    profiles: ["thu"]
-    entrypoint: ["/bin/sh", "/work/thu.sh"]
+    profiles: ["setup"]
+    entrypoint: ["/bin/sh", "/work/setup-aws.sh"]
     volumes:
-      - ./thu.sh:/work/thu.sh:ro
+      - ./setup-aws.sh:/work/setup-aws.sh:ro
     environment:
       AWS_ENDPOINT_URL: http://moto:5000
       AWS_DEFAULT_REGION: ap-southeast-1
-      AWS_ACCESS_KEY_ID: thu
-      AWS_SECRET_ACCESS_KEY: thu
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
       AWS_PAGER: ""
       DB_PASSWORD: ${DB_PASSWORD:?}
     depends_on:
       moto:
         condition: service_healthy
 
-  app-dung:
+  app-correct:
     build:
       context: .
-      dockerfile: Dockerfile.dung
-    image: moc/order-api-secret-luc-chay
+      dockerfile: Dockerfile.correct
+    image: moc/order-api-secret-at-startup
     profiles: ["app"]
     environment:
       AWS_ENDPOINT_URL: http://moto:5000
       AWS_DEFAULT_REGION: ap-southeast-1
-      AWS_ACCESS_KEY_ID: thu          # trên AWS thật đây là role của task/instance, không phải khóa
-      AWS_SECRET_ACCESS_KEY: thu
+      AWS_ACCESS_KEY_ID: test          # on real AWS this is the task/instance role, not a key
+      AWS_SECRET_ACCESS_KEY: test
       AWS_PAGER: ""
     depends_on:
       db:
         condition: service_healthy
 
-  app-sai:
+  app-wrong:
     build:
       context: .
-      dockerfile: Dockerfile.sai
+      dockerfile: Dockerfile.wrong
       args:
         DB_PASSWORD: ${DB_PASSWORD:?}
-    image: moc/order-api-mat-khau-trong-image
+    image: moc/order-api-password-in-image
     profiles: ["app"]
     depends_on:
       db:

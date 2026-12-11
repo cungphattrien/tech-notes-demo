@@ -1,0 +1,5 @@
+# The right way: the image does NOT contain the password. At startup the app fetches the secret from Secrets Manager with its own permissions, then connects to the database.
+FROM alpine:3.22
+RUN apk add --no-cache aws-cli jq postgresql17-client
+COPY fetch-secret.sh /usr/local/bin/fetch-secret.sh
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/fetch-secret.sh"]

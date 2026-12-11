@@ -1,0 +1,24 @@
+=== 1. RDS: private DB instance, let RDS manage the master password ===
+status: available (answered by moto)
+engine: postgres
+instance class: db.t4g.micro
+public: False
+multi-AZ: False
+endpoint: order-db.aaaaaaaaaa.ap-southeast-1.rds.amazonaws.com
+secret created by RDS: arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:rds!db-e456954b-58e8-4...
+
+=== 2. Secrets Manager: the application's secret (the password of the real db in Docker) ===
+name: order-api/db
+fields in the secret: username password host port dbname 
+password length in the secret: 24 characters (value not printed)
+
+=== 3. The right way: the app fetches the secret at startup ===
+fetched secret order-api/db, connecting to db:5432/moc as user moc
+connected: current_user=moc
+
+=== 4. The wrong way: the password sits in the image ===
+connected: current_user=moc
+
+=== 5. Does the password leak out of the image? ===
+moc/order-api-secret-at-startup: lines containing the password in docker history: 0; in the image Env config: 0
+moc/order-api-password-in-image: lines containing the password in docker history: 2; in the image Env config: 1
