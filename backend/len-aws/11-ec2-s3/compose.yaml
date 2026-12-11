@@ -1,0 +1,40 @@
+# Hai phần tách biệt:
+# - moto + aws-cli: MÔ PHỎNG API của AWS (S3, IAM, EC2). Không có máy ảo thật nào được tạo.
+# - may-ao: một container Ubuntu 26.04 chạy đúng đoạn user-data để kiểm tra các lệnh cài Java và chạy ứng dụng.
+services:
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto-ec2
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  thu:
+    image: amazon/aws-cli:latest
+    profiles: ["thu"]
+    entrypoint: ["/bin/sh", "/work/thu.sh"]
+    volumes:
+      - ./thu.sh:/work/thu.sh:ro
+      - ./user-data.sh:/work/user-data.sh:ro
+      - ./vai-tro-ec2.json:/work/vai-tro-ec2.json:ro
+      - ./chinh-sach-doc-jar.json:/work/chinh-sach-doc-jar.json:ro
+      - ../04-docker-spring-boot/target:/artifact:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: thu
+      AWS_SECRET_ACCESS_KEY: thu
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy
+
+  may-ao:
+    image: ubuntu:26.04
+    profiles: ["may"]
+    entrypoint: ["/bin/bash", "/work/user-data.sh"]
+    volumes:
+      - ./user-data.sh:/work/user-data.sh:ro
+      - ../04-docker-spring-boot/target:/artifact:ro
