@@ -1,15 +1,15 @@
-# Tập 10 (chặng 4): VPC, subnet và security group
+# Lesson 10 (stage 4): VPC, subnet and security group
 
-MÔ PHỎNG, không phải AWS thật. `motoserver/moto` giả API EC2 và `amazon/aws-cli` gọi vào đó để dựng cấu trúc mạng của `order-api`: VPC 10.0.0.0/16, một subnet public, hai subnet private, cổng internet, hai bảng định tuyến và ba security group nối nhau (internet -> ALB -> app -> database).
+A SIMULATION, not the real AWS. `motoserver/moto` fakes the EC2 API and `amazon/aws-cli` calls into it to build the network structure of `order-api`: VPC 10.0.0.0/16, one public subnet, two private subnets, an internet gateway, two route tables and three security groups chained together (internet -> ALB -> app -> database).
 
-Moto kiểm tra CIDR (subnet nằm ngoài VPC hay chồng nhau thì bị từ chối) nhưng KHÔNG chuyển gói tin: nó không chứng minh một máy trong subnet private có ra được internet hay không, chỉ cho thấy cấu hình bạn tạo ra và cách đọc lại.
+Moto checks CIDRs (a subnet outside the VPC or overlapping another one is rejected) but does NOT forward packets: it does not prove whether a machine in a private subnet can reach the internet, it only shows the configuration you create and how to read it back.
 
-## Chạy
+## Run
 
 ```
 docker compose up -d moto
-docker compose --profile thu run --rm thu
+docker compose --profile tryit run --rm tryit
 docker compose down -v
 ```
 
-Kết quả mẫu: `ket-qua-mau.txt` (mã igw được thay bằng `igw-xxxx` vì moto sinh ngẫu nhiên).
+Sample result: `sample-output.txt` (the igw id is replaced with `igw-xxxx` because moto generates it randomly).

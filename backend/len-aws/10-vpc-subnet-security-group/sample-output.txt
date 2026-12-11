@@ -1,0 +1,18 @@
+=== 1. The VPC and the subnets ===
+10.0.1.0/24	ap-southeast-1a
+10.0.11.0/24	ap-southeast-1a
+10.0.21.0/24	ap-southeast-1a
+
+=== 2. A subnet outside the VPC or overlapping another subnet is rejected ===
+aws: [ERROR]: An error occurred (InvalidSubnet.Range) when calling the CreateSubnet operation: The CIDR '192.168.0.0/24' is invalid.
+aws: [ERROR]: An error occurred (InvalidSubnet.Conflict) when calling the CreateSubnet operation: The CIDR '10.0.1.128/25' conflicts with another subnet
+
+=== 3. Internet gateway and route tables: which subnet is public? ===
+10.0.1.0/24: has a 0.0.0.0/0 route to igw-xxxx => public
+10.0.11.0/24: has no route to the internet => private
+10.0.21.0/24: has no route to the internet => private
+
+=== 4. Chained security groups: internet -> ALB -> app -> database ===
+sg-alb: allows port 443 from 0.0.0.0/0
+sg-app: allows port 8080 from sg-alb
+sg-db: allows port 5432 from sg-app
