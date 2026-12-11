@@ -1,5 +1,5 @@
-# Workflow cố ý viết sai để xem actionlint báo gì. Không dùng thật.
-name: CI sai
+# A workflow that is wrong on purpose to see what actionlint says. Do not use it for real.
+name: CI wrong
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: mvn -B verify
         env:
-          MAT_KHAU: ${{ secrets.MAT_KHAU }
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }
   image:
     needs: tets
     runs-on: ubuntu-lastest

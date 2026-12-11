@@ -1,9 +1,9 @@
-package vn.moc.orderapi;
+package com.moc.orderapi;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** Bản rút gọn của order-api: không có database, chỉ đủ endpoint để tập này tập trung vào Docker. */
+/** A trimmed-down order-api: no database, only enough endpoints so this part can focus on Docker. */
 @SpringBootApplication
 public class OrderApiApplication {
     public static void main(String[] args) {
