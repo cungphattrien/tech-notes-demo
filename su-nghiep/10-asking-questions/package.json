@@ -1,5 +1,5 @@
 {
-  "name": "hanh-trinh-junior-10",
+  "name": "junior-journey-10",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test src" }
