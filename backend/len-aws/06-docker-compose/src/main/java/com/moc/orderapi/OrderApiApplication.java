@@ -1,9 +1,9 @@
-package vn.moc.orderapi;
+package com.moc.orderapi;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** Bản rút gọn của order-api: lưu đơn vào PostgreSQL và đếm lượt xem bằng Redis, để tập này tập trung vào Docker Compose. */
+/** A trimmed-down order-api: saves orders in PostgreSQL and counts page views with Redis, so this part can focus on Docker Compose. */
 @SpringBootApplication
 public class OrderApiApplication {
     public static void main(String[] args) {

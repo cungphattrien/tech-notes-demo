@@ -1,14 +1,14 @@
-# Ba dịch vụ chạy cùng nhau bằng một lệnh: docker compose up -d --build
-# Chỉ app mở cổng ra máy bạn (8081). PostgreSQL và Redis chỉ nói chuyện được trong mạng của Compose.
+# Three services run together with one command: docker compose up -d --build
+# Only app opens a port to your machine (8081). PostgreSQL and Redis can only be reached inside the Compose network.
 services:
   postgres:
     image: postgres:17
     environment:
       POSTGRES_DB: order_api
       POSTGRES_USER: order_api
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-moc-dev}   # lấy từ file .env nếu có, không thì dùng moc-dev (chỉ cho máy dev)
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-moc-dev}   # taken from the .env file if there is one, otherwise moc-dev (for the dev machine only)
     volumes:
-      - pgdata:/var/lib/postgresql/data            # dữ liệu giữ lại khi xóa container
+      - pgdata:/var/lib/postgresql/data            # the data stays when the container is deleted
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U order_api -d order_api"]
       interval: 2s
@@ -29,14 +29,14 @@ services:
     ports:
       - "8081:8080"
     environment:
-      # trong mạng của Compose, mỗi dịch vụ có tên làm địa chỉ: postgres, redis
+      # in the Compose network, every service has its name as address: postgres, redis
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_api
       SPRING_DATASOURCE_USERNAME: order_api
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-moc-dev}
       SPRING_DATA_REDIS_HOST: redis
     depends_on:
       postgres:
-        condition: service_healthy   # đợi PostgreSQL sẵn sàng nhận kết nối rồi mới chạy app
+        condition: service_healthy   # wait until PostgreSQL is ready to accept connections before running app
       redis:
         condition: service_healthy
 

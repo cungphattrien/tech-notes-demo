@@ -1,4 +1,4 @@
-# Image của ứng dụng: build nhiều giai đoạn, tách jar thành các lớp, chạy bằng người dùng thường (như tập trước).
+# The image of the application: multi-stage build, the jar split into layers, run as a normal user (like the previous part).
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY pom.xml .

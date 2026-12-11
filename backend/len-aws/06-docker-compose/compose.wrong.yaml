@@ -1,9 +1,9 @@
-# Bản cố ý thiếu: app chỉ khai báo "chạy sau" postgres và redis (depends_on dạng danh sách), không đợi chúng sẵn sàng.
-# Dùng để xem chuyện gì xảy ra: docker compose -f compose.sai.yaml up -d --build
+# The version that is wrong on purpose: app only declares "run after" postgres and redis (depends_on as a list), it does not wait until they are ready.
+# Use it to see what happens: docker compose -f compose.wrong.yaml up -d --build
 services:
   postgres:
     image: postgres:17
-    # Mô phỏng một database khởi động chậm (ví dụ đang khôi phục dữ liệu): chờ 15 giây rồi mới chạy PostgreSQL thật.
+    # Simulates a database that starts slowly (for example it is restoring data): wait 15 seconds, then run the real PostgreSQL.
     entrypoint: ["bash", "-c", "sleep 15; exec docker-entrypoint.sh postgres"]
     environment:
       POSTGRES_DB: order_api

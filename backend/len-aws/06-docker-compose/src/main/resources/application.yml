@@ -1,5 +1,5 @@
-# Giá trị mặc định cho chạy trên máy (localhost). Trong Compose, biến môi trường SPRING_DATASOURCE_URL,
-# SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD và SPRING_DATA_REDIS_HOST ghi đè các giá trị này.
+# Default values for running on your machine (localhost). In Compose, the environment variables SPRING_DATASOURCE_URL,
+# SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD and SPRING_DATA_REDIS_HOST override these values.
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/order_api

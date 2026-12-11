@@ -10,7 +10,7 @@
     <relativePath/>
   </parent>
 
-  <groupId>vn.moc</groupId>
+  <groupId>com.moc</groupId>
   <artifactId>order-api</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>order-api</name>
@@ -20,12 +20,12 @@
   </properties>
 
   <dependencies>
-    <!-- Spring MVC và Tomcat nhúng -->
+    <!-- Spring MVC and embedded Tomcat -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
-    <!-- JDBC (HikariCP) để nói chuyện với PostgreSQL -->
+    <!-- JDBC (HikariCP) to talk to PostgreSQL -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>
@@ -35,7 +35,7 @@
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
-    <!-- Flyway tạo bảng khi ứng dụng khởi động -->
+    <!-- Flyway creates the table when the application starts -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>

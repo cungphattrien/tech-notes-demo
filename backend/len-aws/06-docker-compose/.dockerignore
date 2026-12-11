@@ -2,7 +2,7 @@ target
 .git
 .env
 *.md
-ket-qua-mau.txt
-chay-demo.sh
+sample-output.txt
+run-demo.sh
 compose*.yaml
-don-mau.json
+sample-order.json
