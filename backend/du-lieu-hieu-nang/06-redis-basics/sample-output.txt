@@ -1,0 +1,94 @@
+$ bash scripts/01-redis-cli.sh
+
+--- Connection and version
+> PING
+PONG
+> INFO server (the redis_version line)
+redis_version:8.12.2
+
+--- String: simple values and counters
+> SET item:1:name "Milk coffee"
+OK
+> GET item:1:name
+Milk coffee
+> SET flan:stock 10
+OK
+> DECR flan:stock
+9
+> DECRBY flan:stock 3
+6
+> GET flan:stock
+6
+
+--- Time to live (TTL): a key disappears by itself
+> SET cart:lan "2 cups of milk coffee" EX 3
+OK
+> TTL cart:lan
+3
+> GET cart:lan
+
+> TTL cart:lan
+-2
+
+--- Hash: one object with several fields
+> HSET order:1 customer Lan item "Milk coffee" quantity 2
+3
+> HGETALL order:1
+customer
+Lan
+item
+Milk coffee
+quantity
+2
+> HINCRBY order:1 quantity 1
+3
+> HGET order:1 quantity
+3
+
+--- List: a first-in first-out queue
+> RPUSH queue:email "send email for order 1" "send email for order 2"
+2
+> LPOP queue:email
+send email for order 1
+> LLEN queue:email
+1
+
+--- Set: a collection without duplicates
+> SADD customers:bought-flan Lan Minh Lan
+2
+> SCARD customers:bought-flan
+2
+> SISMEMBER customers:bought-flan Lan
+1
+> SISMEMBER customers:bought-flan Hoa
+0
+
+--- Sorted set: ranking by score
+> ZADD top-items 4108 Flan 3900 "Milk coffee" 4108 "Bread stick" 2750 "Peach tea"
+4
+> ZREVRANGE top-items 0 2 WITHSCORES
+Flan
+4108
+Bread stick
+4108
+Milk coffee
+3900
+
+--- Listing keys: use SCAN, not KEYS, on a real server
+> SCAN 0 MATCH order:*
+0
+order:1
+
+=== 1. SET and GET from Java, with a time to live of 2 seconds ===
+right after SET  : 2 cups of milk coffee
+TTL left (seconds): 2
+after 2.5 seconds: null
+
+=== 2. 100 customers each buy 1, the stock has 10 (3 rounds after one warm-up round) ===
+Strategy                              success  sold out    stock      time
+read then write (GET, SET) (1)            100         0        9     14 ms
+DECR (1)                                   10        90        0      8 ms
+read then write (GET, SET) (2)            100         0        9     10 ms
+DECR (2)                                   10        90        0      7 ms
+read then write (GET, SET) (3)            100         0        7      7 ms
+DECR (3)                                   10        90        0      7 ms
