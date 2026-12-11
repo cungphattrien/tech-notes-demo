@@ -1,9 +1,9 @@
 spring:
   main:
     banner-mode: off
-    web-application-type: none   # chỉ chạy kịch bản, không mở cổng HTTP
+    web-application-type: none   # only runs the scenario, no HTTP port is opened
 logging:
   level:
-    root: ERROR                  # client Kafka rất hay in log, chỉ giữ lỗi để output gọn
+    root: ERROR                  # the Kafka client logs a lot, keep only errors so the output stays short
   pattern:
     console: "%msg%n"

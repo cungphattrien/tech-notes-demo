@@ -1,0 +1,38 @@
+=== RabbitMQ 1. Work queue: 10 jobs, 2 workers, each job takes 100 ms ===
+sent 10 messages; in the queue: 10
+worker-1 processed: 5 jobs, worker-2 processed: 5 jobs
+in the queue after everything is processed: 0
+a consumer arriving late reads the queue: nothing
+
+=== RabbitMQ 2. A consumer receives a message, then dies before the ack ===
+sent 3 messages; ready in the queue: 3
+consumer received: "pay for order 1", redelivered: false
+ready in the queue while that message is not acked: 2
+after the consumer lost its connection, ready in the queue: 3
+read again: "pay for order 1", redelivered: true
+
+=== RabbitMQ 3. One event, two queues (fanout exchange) ===
+sent 3 events; send-email: 3, deduct-stock: 3
+after send-email read everything; send-email: 0, deduct-stock: 3
+
+=== Kafka 1. Send 9 messages to a topic with 3 partitions; the key decides the partition ===
+message 1, key customer-A -> partition 1, offset 0
+message 2, key customer-B -> partition 2, offset 0
+message 3, key customer-C -> partition 2, offset 1
+message 4, key customer-A -> partition 1, offset 1
+message 5, key customer-B -> partition 2, offset 2
+message 6, key customer-C -> partition 2, offset 3
+message 7, key customer-A -> partition 1, offset 2
+message 8, key customer-B -> partition 2, offset 4
+message 9, key customer-C -> partition 2, offset 5
+
+=== Kafka 2. Two consumer groups read one topic, then read again ===
+group email, first read: 9 messages
+group report, first read (another group, independent): 9 messages
+group email, second read (offset committed): 0 messages
+group email, read again from the start (seekToBeginning): 9 messages
+messages still in the topic's log after all the reads: 9
+
+=== Kafka 3. Two consumers of one group share the 3 partitions (send 12 more messages with 6 different keys) ===
+consumer-1 was assigned partitions [2], read 4 messages
+consumer-2 was assigned partitions [0, 1], read 8 messages

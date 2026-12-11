@@ -1,11 +1,11 @@
-# RabbitMQ 4.4.1, Apache Kafka 4.3.1 (một node, chế độ KRaft, không cần ZooKeeper) và một container chạy kịch bản Java bằng Maven. Chỉ cần Docker.
+# RabbitMQ 4.4.1, Apache Kafka 4.3.1 (a single node, KRaft mode, no ZooKeeper needed) and a container that runs the Java scenario with Maven. Only Docker is needed.
 services:
   rabbitmq:
     image: rabbitmq:4.4.1-management
     container_name: moc-rabbitmq
     ports:
-      - "5673:5672"       # cổng AMQP
-      - "15673:15672"     # giao diện quản trị http://localhost:15673 (guest / guest)
+      - "5673:5672"       # AMQP port
+      - "15673:15672"     # management UI http://localhost:15673 (guest / guest)
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -21,7 +21,7 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092   # địa chỉ mà client trong mạng Compose dùng để nối lại broker
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092   # the address clients inside the Compose network use to reach the broker again
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
@@ -35,9 +35,9 @@ services:
       timeout: 10s
       retries: 30
 
-  thu:
+  scenario:
     image: maven:3.9-eclipse-temurin-25
-    profiles: ["thu"]            # docker compose run --rm thu: chạy các thí nghiệm rồi thoát
+    profiles: ["scenario"]            # docker compose run --rm scenario: runs the experiments and exits
     working_dir: /app
     volumes:
       - .:/app

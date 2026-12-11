@@ -1,20 +1,20 @@
-# Tập 9 (chặng 3): RabbitMQ và Kafka, khi nào dùng cái nào
+# Part 9 (stage 3): RabbitMQ and Kafka, when to use which
 
-Một lab chạy được để thấy hai hệ thống hàng đợi khác nhau ở đâu, bằng client Java thuần (`amqp-client`, `kafka-clients`).
+A lab you can run to see where two queue systems differ, using the plain Java clients (`amqp-client`, `kafka-clients`).
 
-- RabbitMQ 4.4.1: hàng đợi việc (tin bị xóa sau khi ack), tin chưa ack được giao lại khi consumer chết, exchange fanout cho mỗi hàng đợi một bản sao.
-- Kafka 4.3.1 (KRaft, một node): khóa quyết định phân vùng, hai nhóm consumer đọc độc lập, đọc lại từ đầu, hai consumer cùng nhóm chia phân vùng.
+- RabbitMQ 4.4.1: a work queue (a message is deleted after the ack), a message that was not acked is delivered again when the consumer dies, a fanout exchange gives every queue its own copy.
+- Kafka 4.3.1 (KRaft, one node): the key decides the partition, two consumer groups read independently, reading again from the start, two consumers of one group share the partitions.
 
-## Chạy
+## Run
 
 ```
-docker compose --profile thu run --rm thu
+docker compose --profile scenario run --rm scenario
 docker compose down -v
 ```
 
-Lần đầu mất vài phút vì Maven tải thư viện. Kết quả mẫu nằm trong `ket-qua-mau.txt`.
+The first run takes a few minutes because Maven downloads the libraries. The output of one run is in `sample-output.txt`.
 
-## Giới hạn
+## Limits
 
-Không đo throughput, chỉ một broker mỗi loại, không thử cluster, RabbitMQ Streams hay Spring AMQP/Spring Kafka.
-Kafka 3 chỉ ổn định vì mã chờ cả hai consumer được gán phân vùng rồi mới gửi tin; nếu không, consumer vào trước có thể đọc hết.
+No throughput measurement, only one broker of each kind, no cluster, no RabbitMQ Streams and no Spring AMQP/Spring Kafka.
+Kafka experiment 3 is only stable because the code waits until both consumers have their partitions before sending the messages; without that, the consumer that joins first can read everything.

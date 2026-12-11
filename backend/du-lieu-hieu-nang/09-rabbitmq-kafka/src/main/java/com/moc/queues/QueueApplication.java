@@ -1,11 +1,11 @@
-package vn.moc.hangdoi;
+package com.moc.queues;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class HangDoiApplication {
+public class QueueApplication {
     public static void main(String[] args) {
-        SpringApplication.run(HangDoiApplication.class, args);
+        SpringApplication.run(QueueApplication.class, args);
     }
 }

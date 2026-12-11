@@ -10,22 +10,22 @@
     <relativePath/>
   </parent>
 
-  <groupId>vn.moc</groupId>
-  <artifactId>hang-doi-lab</artifactId>
+  <groupId>com.moc</groupId>
+  <artifactId>queues-lab</artifactId>
   <version>0.0.1-SNAPSHOT</version>
-  <name>hang-doi-lab</name>
+  <name>queues-lab</name>
 
   <properties>
     <java.version>25</java.version>
   </properties>
 
   <dependencies>
-    <!-- Spring Boot lõi, chỉ để chạy kịch bản (ApplicationRunner) -->
+    <!-- Spring Boot core, only to run the scenario (ApplicationRunner) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
     </dependency>
-    <!-- Client Java thuần của RabbitMQ (AMQP 0.9.1) và của Kafka: thấy rõ ack, offset, consumer group mà không qua lớp Spring -->
+    <!-- Plain Java clients of RabbitMQ (AMQP 0.9.1) and of Kafka: ack, offset and consumer group are visible without the Spring layer -->
     <dependency>
       <groupId>com.rabbitmq</groupId>
       <artifactId>amqp-client</artifactId>
