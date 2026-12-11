@@ -1,0 +1,17 @@
+=== 1. Ask for an upload URL (valid for 60 seconds, type image/jpeg) ===
+object key: item-images/2c590ab8-7dd2-4505-8add-7ac83af38dea.jpg
+the URL starts with: http://localhost:8333/moc-item-images/item-images/2c590ab8-7dd2-4505-8add-7ac83af38dea.jpg
+parameters in the URL: X-Amz-Algorithm X-Amz-Date X-Amz-SignedHeaders X-Amz-Credential X-Amz-Expires X-Amz-Signature 
+
+=== 2. Upload the image straight to the file store with that URL (not through the application) ===
+PUT with the right type: HTTP 200
+
+=== 3. View the image: the bucket is private, only a presigned URL can view it ===
+GET without a signature: HTTP 403
+GET with a presigned URL: HTTP 200
+the downloaded content is identical to the uploaded file
+
+=== 4. The wrong ways are rejected ===
+change the content type (image/png instead of image/jpeg): HTTP 403
+change the object name in the URL: HTTP 403
+expired URL (valid for 2 seconds, waited 4 seconds): HTTP 403

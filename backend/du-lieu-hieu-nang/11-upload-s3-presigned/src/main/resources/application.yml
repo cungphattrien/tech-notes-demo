@@ -10,6 +10,6 @@ s3:
 logging:
   level:
     root: WARN
-    vn.moc: INFO
+    com.moc: INFO
   pattern:
     console: "%d{HH:mm:ss.SSS} %msg%n"

@@ -8,8 +8,8 @@
     <version>4.1.2</version>
     <relativePath/>
   </parent>
-  <groupId>vn.moc</groupId>
-  <artifactId>upload-anh-lab</artifactId>
+  <groupId>com.moc</groupId>
+  <artifactId>image-upload-lab</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <properties>
     <java.version>25</java.version>

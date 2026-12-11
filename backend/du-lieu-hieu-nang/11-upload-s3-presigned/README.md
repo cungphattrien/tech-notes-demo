@@ -1,15 +1,15 @@
-# Tập 11 (chặng 3): Upload file lên S3 bằng presigned URL
+# Part 11 (stage 3): Uploading files to S3 with a presigned URL
 
-Ứng dụng Spring Boot 4.1.2 (AWS SDK for Java v2 2.46.7) không nhận file. Nó cấp URL ký sẵn (presigned URL) để khách tải ảnh thẳng lên kho file, và URL ký sẵn khác để xem ảnh trong thời gian ngắn.
+A Spring Boot 4.1.2 application (AWS SDK for Java v2 2.46.7) that does not receive files. It hands out a presigned URL so the customer uploads an image straight to the file store, and another presigned URL to view the image for a short time.
 
-LƯU Ý: kho file ở đây là SeaweedFS (tương thích API S3), KHÔNG phải AWS S3 thật. Cách tính chữ ký giống S3 nên mã Java không đổi, nhưng thông báo lỗi, giới hạn và hành vi chi tiết có thể khác S3 thật.
+NOTE: the file store here is SeaweedFS (compatible with the S3 API), NOT the real AWS S3. The signature is computed the same way as in S3, so the Java code does not change, but error messages, limits and detailed behaviour can differ from the real S3.
 
-## Chạy
+## Run
 
 ```
-docker compose up -d      # lần đầu tải image SeaweedFS (~1 GB) và thư viện Maven; đợi dòng "Started UploadApplication" trong `docker compose logs app`
-sh kich-ban.sh            # cần curl; kết quả mẫu: ket-qua-mau.txt
+docker compose up -d      # the first run downloads the SeaweedFS image (~1 GB) and the Maven libraries; wait for the line "Started UploadApplication" in `docker compose logs app`
+sh scenario.sh            # needs curl; sample result: sample-output.txt
 docker compose down -v
 ```
 
-Khóa trong `compose.yaml` và `s3-seaweed.json` chỉ dùng cho thử nghiệm cục bộ.
+The keys in `compose.yaml` and `s3-seaweed.json` are only for local experiments.

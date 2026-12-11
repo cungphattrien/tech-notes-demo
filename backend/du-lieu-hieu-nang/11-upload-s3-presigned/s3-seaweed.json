@@ -2,7 +2,7 @@
   "identities": [
     {
       "name": "moc",
-      "credentials": [{ "accessKey": "khoa-thu", "secretKey": "bi-mat-thu-chi-dung-o-day" }],
+      "credentials": [{ "accessKey": "test-access-key", "secretKey": "test-secret-key-local-only" }],
       "actions": ["Admin", "Read", "Write", "List"]
     }
   ]
