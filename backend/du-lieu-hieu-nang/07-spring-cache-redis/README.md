@@ -1,23 +1,23 @@
-# Tập 7 (chặng 3): Cache với @Cacheable, dữ liệu cũ và cache stampede
+# Part 7 (stage 3): Caching with @Cacheable, stale data and cache stampede
 
-Series: Tối ưu backend: database, cache và hàng đợi (`toi-uu-backend`). Spring Boot 4.1.2, Java 25, PostgreSQL 17, Redis 8. Dữ liệu quán Mộc là minh họa:
-cùng 2.090.085 đơn như tập 2 (`../02-index-explain/db/`), báo cáo "top 3 món theo tháng" là truy vấn thật trên dữ liệu đó. Số đo là số trên máy chạy demo
-(12 nhân, Docker Desktop), một máy duy nhất.
+Series: Backend optimisation: database, cache and queues (`toi-uu-backend`). Spring Boot 4.1.2, Java 25, PostgreSQL 17, Redis 8. The data of the Moc shop is illustrative:
+the same 2,090,085 orders as part 2 (`../02-index-explain/db/`), and the "top 3 items per month" report is a real query over that data. The measurements are numbers from the machine
+that ran the demo (12 cores, Docker Desktop), a single machine.
 
-`BaoCao.java` có truy vấn báo cáo và các cách đặt cache lên trên nó: `@Cacheable` thường, hết hạn nhanh (2 giây), `sync = true`, `sync = true` với cache manager có khóa,
-làm mới trước khi hết hạn bằng `@CachePut`, `@CacheEvict`, và một lời gọi từ chính class (cache không chạy). `KichBan.java` chạy bốn thí nghiệm. `CauHinhCache.java` có hai
-`RedisCacheManager`: mặc định (writer không khóa) và `cacheManagerKhoa` (`RedisCacheWriter.lockingRedisCacheWriter`).
+`ReportService.java` has the report query and the ways of putting a cache on top of it: a plain `@Cacheable`, fast expiry (2 seconds), `sync = true`, `sync = true` with a locking cache manager,
+refresh before expiry with `@CachePut`, `@CacheEvict`, and a call from the same class (the cache does not work). `CacheScenario.java` runs four experiments. `CacheConfig.java` has two
+`RedisCacheManager` beans: the default one (non-locking writer) and `lockingCacheManager` (`RedisCacheWriter.lockingRedisCacheWriter`).
 
-## Chạy
+## Run
 
-Chỉ cần Docker (Maven chạy trong container). Lần đầu `db` mất khoảng một phút để nạp 2 triệu đơn; healthcheck dùng `pg_isready -h localhost` để chỉ báo
-sẵn sàng khi PostgreSQL thật đã nghe qua TCP (không phải máy chủ tạm lúc khởi tạo).
+Only Docker is needed (Maven runs in a container). The first time, `db` takes about a minute to load the 2 million orders; the healthcheck uses `pg_isready -h localhost` so it only reports
+ready when the real PostgreSQL listens over TCP (not the temporary server used during initialisation).
 
 ```bash
 docker compose up -d db redis
-docker compose run --rm thu      # chạy cả bốn thí nghiệm; thí nghiệm 4 mất vài phút vì 100 truy vấn nặng chạy cùng lúc, nhiều lần
+docker compose run --rm scenario      # runs all four experiments; experiment 4 takes a few minutes because 100 heavy queries run at once, several times
 ```
 
-Trên Git Bash Windows đặt `MSYS_NO_PATHCONV=1` trước các lệnh `docker`. `ket-qua-mau.txt` là output của một lần chạy; thời gian khác nhau giữa các lần.
-`compose.yaml` đặt `shm_size: 256mb` cho PostgreSQL: với mặc định 64 MB của Docker, 100 truy vấn song song báo lỗi
-`could not resize shared memory segment ... No space left on device`. Dọn: `docker compose down -v`.
+On Git Bash for Windows set `MSYS_NO_PATHCONV=1` before the `docker` commands. `sample-output.txt` is the output of one run; the times differ between runs.
+`compose.yaml` sets `shm_size: 256mb` for PostgreSQL: with Docker's default of 64 MB, 100 parallel queries fail with
+`could not resize shared memory segment ... No space left on device`. Clean up: `docker compose down -v`.

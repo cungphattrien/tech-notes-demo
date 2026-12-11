@@ -1,0 +1,32 @@
+=== 1. Top 3 items report for June 2026: the first time and the next times ===
+attempt 1:   293.8 ms, PostgreSQL queries: 1, result: [SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676], SoldItem[name=Bac xiu, cups=58852]]
+attempt 2:     8.5 ms, PostgreSQL queries: 0, result: [SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676], SoldItem[name=Bac xiu, cups=58852]]
+attempt 3:     1.5 ms, PostgreSQL queries: 0, result: [SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676], SoldItem[name=Bac xiu, cups=58852]]
+attempt 4:     0.9 ms, PostgreSQL queries: 0, result: [SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676], SoldItem[name=Bac xiu, cups=58852]]
+keys in Redis: [top-items::2026-06]
+remaining TTL of top-items::2026-06: 60 seconds
+
+=== 2. The data changes but the cache does not ===
+before adding orders : [SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676], SoldItem[name=Bac xiu, cups=58852]]
+added 2,000 orders, each with 20 cups of Peach tea (June)
+read again via cache : [SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676], SoldItem[name=Bac xiu, cups=58852]]
+after @CacheEvict    : [SoldItem[name=Peach tea, cups=80406], SoldItem[name=Bread stick, cups=59682], SoldItem[name=Flan, cups=59676]]
+
+=== 3. Calling a @Cacheable method from the same class ===
+attempt 1:   197.1 ms, PostgreSQL queries: 1
+attempt 2:   205.8 ms, PostgreSQL queries: 1
+
+=== 4. The cache has just expired when 100 people ask at once (3 rounds per way; the TTL of these caches is 2 seconds) ===
+Way (round)                          PostgreSQL queries       time
+no lock (1)                                         100   12607 ms
+sync = true (1)                                     100    9509 ms
+sync = true + locking writer (1)                      3    4990 ms
+refresh before expiry (1)                             0      18 ms
+no lock (2)                                         100    8263 ms
+sync = true (2)                                     100    8282 ms
+sync = true + locking writer (2)                      3    5382 ms
+refresh before expiry (2)                             0       8 ms
+no lock (3)                                         100    8229 ms
+sync = true (3)                                     100    8253 ms
+sync = true + locking writer (3)                      3    5774 ms
+refresh before expiry (3)                             0       8 ms

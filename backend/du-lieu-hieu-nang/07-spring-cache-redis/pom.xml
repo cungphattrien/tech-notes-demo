@@ -10,7 +10,7 @@
     <relativePath/>
   </parent>
 
-  <groupId>vn.moc</groupId>
+  <groupId>com.moc</groupId>
   <artifactId>cache-lab</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>cache-lab</name>
@@ -30,7 +30,7 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
     </dependency>
-    <!-- JDBC và PostgreSQL cho truy vấn báo cáo -->
+    <!-- JDBC and PostgreSQL cho truy vấn báo cáo -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>

@@ -1,4 +1,4 @@
-package vn.moc.cache;
+package com.moc.cache;
 
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
@@ -12,36 +12,36 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import java.time.Duration;
 import java.util.Map;
 
-/** Bật cache và đặt thời gian sống (TTL) riêng cho từng cache. Có hai cache manager: một dùng writer mặc định (không khóa), một dùng writer có khóa. */
+/** Enables caching and sets a separate time to live (TTL) for every cache. There are two cache managers: one with the default writer (no lock), one with the locking writer. */
 @Configuration
 @EnableCaching
-class CauHinhCache {
+class CacheConfig {
 
     private static RedisCacheConfiguration ttl(int giay) {
         return RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofSeconds(giay));
     }
 
-    /** Cache manager mặc định: writer không khóa (mặc định của Spring Data Redis, ưu tiên thông lượng). */
+    /** The default cache manager: a non-locking writer (the default of Spring Data Redis, favouring throughput). */
     @Bean
     @Primary
     RedisCacheManager cacheManager(RedisConnectionFactory factory) {
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(ttl(60))
                 .withInitialCacheConfigurations(Map.of(
-                        "top-mon", ttl(60),
-                        // các cache dưới đây hết hạn sau 2 giây, cho thí nghiệm "cache hết hạn đúng lúc nhiều người hỏi"
-                        "top-mon-nhanh", ttl(2),
-                        "top-mon-sync", ttl(2),
-                        "top-mon-lam-moi", ttl(2)))
+                        "top-items", ttl(60),
+                        // the caches below expire after 2 seconds, for the experiment "the cache expires just when many people ask"
+                        "top-items-fast", ttl(2),
+                        "top-items-sync", ttl(2),
+                        "top-items-refresh", ttl(2)))
                 .build();
     }
 
-    /** Cache manager dùng writer có khóa: Spring Data Redis đặt một khóa trong Redis để các lệnh trên cùng cache không chồng nhau. */
+    /** A cache manager with the locking writer: Spring Data Redis puts a lock in Redis so commands on the same cache do not overlap. */
     @Bean
-    RedisCacheManager cacheManagerKhoa(RedisConnectionFactory factory) {
+    RedisCacheManager lockingCacheManager(RedisConnectionFactory factory) {
         return RedisCacheManager.builder(RedisCacheWriter.lockingRedisCacheWriter(factory))
                 .cacheDefaults(ttl(60))
-                .withInitialCacheConfigurations(Map.of("top-mon-sync-khoa", ttl(2)))
+                .withInitialCacheConfigurations(Map.of("top-items-sync-locking", ttl(2)))
                 .build();
     }
 }

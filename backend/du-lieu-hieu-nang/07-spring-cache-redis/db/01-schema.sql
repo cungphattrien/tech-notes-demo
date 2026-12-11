@@ -1,4 +1,4 @@
--- Cùng cấu trúc bảng với order-api ở chặng 2 (menu_items, orders, order_lines).
+-- Same table structure as order-api in stage 2 (menu_items, orders, order_lines).
 CREATE TABLE menu_items (
     id    BIGSERIAL PRIMARY KEY,
     name  TEXT   NOT NULL UNIQUE,
