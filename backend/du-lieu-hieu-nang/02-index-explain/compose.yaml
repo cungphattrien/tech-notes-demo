@@ -1,4 +1,4 @@
-# PostgreSQL 17 cho tập này. Cổng 5441 để không đụng tập 1 (5440) và database của order-api (5432).
+# PostgreSQL 17 for this part. Port 5441 so it does not clash with part 1 (5440) or the order-api database (5432).
 services:
   db:
     image: postgres:17
