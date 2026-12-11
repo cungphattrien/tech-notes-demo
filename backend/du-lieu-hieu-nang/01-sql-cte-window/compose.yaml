@@ -1,8 +1,8 @@
-# PostgreSQL 17 cho tập này. Cổng 5440 để không đụng database của order-api (5432).
+# PostgreSQL 17 for this part. Port 5440 so it does not clash with the order-api database (5432).
 services:
   db:
     image: postgres:17
-    container_name: moc-baocao-db
+    container_name: moc-report-db
     environment:
       POSTGRES_DB: moc
       POSTGRES_USER: moc
