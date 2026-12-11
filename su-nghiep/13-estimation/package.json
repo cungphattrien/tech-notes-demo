@@ -1,0 +1,6 @@
+{
+  "name": "junior-journey-13",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test src/estimate.test.ts" }
+}

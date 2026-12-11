@@ -1,0 +1,10 @@
+[
+  { "task": "Sửa nút đăng ký bị lệch trên điện thoại", "estimatedHours": 2, "actualHours": 3 },
+  { "task": "Thêm trường ghi chú vào đơn hàng", "estimatedHours": 4, "actualHours": 7 },
+  { "task": "Đổi định dạng ngày trên trang đơn", "estimatedHours": 1, "actualHours": 1.5 },
+  { "task": "API lọc đơn theo trạng thái", "estimatedHours": 6, "actualHours": 11 },
+  { "task": "Sửa lỗi múi giờ ở báo cáo", "estimatedHours": 3, "actualHours": 4 },
+  { "task": "Thêm test cho giỏ hàng", "estimatedHours": 4, "actualHours": 5 },
+  { "task": "Trang cài đặt tài khoản", "estimatedHours": 8, "actualHours": 10 },
+  { "task": "Cập nhật README", "estimatedHours": 2, "actualHours": 1.5 }
+]
