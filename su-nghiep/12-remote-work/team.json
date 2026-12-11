@@ -1,0 +1,6 @@
+[
+  { "name": "Minh", "timeZone": "Asia/Ho_Chi_Minh", "from": "09:00", "to": "18:00" },
+  { "name": "anh Phúc", "timeZone": "Asia/Ho_Chi_Minh", "from": "09:00", "to": "18:00" },
+  { "name": "chị Hạnh", "timeZone": "Asia/Singapore", "from": "09:00", "to": "18:00" },
+  { "name": "anh Karl", "timeZone": "Europe/Berlin", "from": "09:00", "to": "18:00" }
+]
