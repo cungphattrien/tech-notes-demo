@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Tạo chứng chỉ để thử HTTPS trên máy bạn: một CA riêng của demo, và một chứng chỉ cho tên "localhost" do CA đó ký.
-# Chạy bằng openssl trong container, nên chỉ cần Docker. Kết quả nằm ở thư mục chung-chi/ (đã có trong .gitignore).
-# Trình duyệt và curl sẽ không tin CA này cho tới khi bạn chỉ cho chúng (curl --cacert chung-chi/ca.crt).
+# Creates certificates to try HTTPS on your machine: the demo's own CA, and a certificate for the name "localhost" signed by that CA.
+# It runs openssl in a container, so only Docker is needed. The result is in the folder certs/ (already in .gitignore).
+# Browsers and curl will not trust this CA until you point them to it (curl --cacert certs/ca.crt).
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")"
-AQUI="$(pwd -W 2>/dev/null || pwd)"
-mkdir -p chung-chi
-docker run --rm -v "$AQUI/chung-chi":/chung-chi -w /chung-chi --entrypoint sh alpine/openssl -c '
+HERE="$(pwd -W 2>/dev/null || pwd)"
+mkdir -p certs
+docker run --rm -v "$HERE/certs":/certs -w /certs --entrypoint sh alpine/openssl -c '
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
     -keyout ca.key -out ca.crt -subj "/CN=Moc Demo CA" 2>/dev/null
   openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
@@ -15,4 +15,4 @@ docker run --rm -v "$AQUI/chung-chi":/chung-chi -w /chung-chi --entrypoint sh al
   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 -extfile san.ext -out server.crt 2>/dev/null
   chmod 644 ca.crt server.crt server.key
 '
-ls chung-chi
+ls certs

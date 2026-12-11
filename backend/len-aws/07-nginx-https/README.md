@@ -1,20 +1,20 @@
-# Tập 7 (chặng 4): Nginx reverse proxy và HTTPS cho Spring Boot
+# Part 7 (stage 4): Nginx reverse proxy and HTTPS for Spring Boot
 
-Series: Deploy Spring Boot lên AWS bằng CI/CD (`deploy-spring-boot-aws`). Bản rút gọn của `order-api` (Spring Boot 4.1.2, Java 25, chỉ Spring MVC) đứng sau nginx 1.30.9
-(image `nginx:1.30`). Ứng dụng có `/health`, `/ai-goi` (cho biết giao thức và địa chỉ người gọi mà ứng dụng thấy) và `/cham?giay=N` (trả lời chậm N giây). Dữ liệu quán Mộc là minh họa.
+Series: Deploy Spring Boot to AWS with CI/CD (`deploy-spring-boot-aws`). A trimmed-down `order-api` (Spring Boot 4.1.2, Java 25, only Spring MVC) behind nginx 1.30.9
+(image `nginx:1.30`). The application has `/health`, `/caller` (shows the protocol and the caller address that the application sees) and `/slow?seconds=N` (answers N seconds late). The data of the Moc shop is illustrative.
 
-## Chạy
+## Run
 
-Chỉ cần Docker. Chứng chỉ do `tao-chung-chi.sh` tạo (một CA riêng của demo và một chứng chỉ cho `localhost`, hiệu lực 30 ngày), nằm ở `chung-chi/` và không được commit.
+Only Docker is needed. The certificates are created by `make-certs.sh` (the demo's own CA and a certificate for `localhost`, valid for 30 days), they are in `certs/` and are not committed.
 
 ```bash
-bash tao-chung-chi.sh             # tạo chung-chi/ca.crt, server.crt, server.key
-docker compose up -d --build      # nginx mở cổng 8080 (HTTP) và 8443 (HTTPS); ứng dụng không mở cổng nào ra máy bạn
-curl --cacert chung-chi/ca.crt https://localhost:8443/health
-FORWARD_HEADERS=framework docker compose up -d app   # cho ứng dụng tin các header X-Forwarded-*
-bash chay-demo.sh                 # chạy cả kịch bản và in kết quả
+bash make-certs.sh                # creates certs/ca.crt, server.crt, server.key
+docker compose up -d --build      # nginx opens ports 8080 (HTTP) and 8443 (HTTPS); the application opens no port to your machine
+curl --cacert certs/ca.crt https://localhost:8443/health
+FORWARD_HEADERS=framework docker compose up -d app   # make the application trust the X-Forwarded-* headers
+bash run-demo.sh                  # runs the whole script and prints the result
 ```
 
-Trên Git Bash Windows đặt `MSYS_NO_PATHCONV=1` (các script đã làm sẵn). `ket-qua-mau.txt` là output của một lần chạy; địa chỉ IP trong mạng Docker, giờ trong log và thời gian
-khác nhau giữa các lần. Trình duyệt sẽ không tin CA của demo cho tới khi bạn thêm nó vào kho tin cậy; header HSTS của demo chỉ có `max-age=60`. Dọn: `docker compose down`
-và xóa thư mục `chung-chi/`.
+On Git Bash for Windows set `MSYS_NO_PATHCONV=1` (the scripts already do). `sample-output.txt` is the output of one run; the IP addresses in the Docker network, the times in the log and the durations
+differ between runs. A browser will not trust the CA of the demo until you add it to its trust store; the HSTS header of the demo has only `max-age=60`. Clean up: `docker compose down`
+and delete the folder `certs/`.

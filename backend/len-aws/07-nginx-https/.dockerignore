@@ -1,9 +1,9 @@
 target
 .git
-chung-chi
+certs
 nginx
 *.md
-ket-qua-mau.txt
-chay-demo.sh
-tao-chung-chi.sh
+sample-output.txt
+run-demo.sh
+make-certs.sh
 compose*.yaml

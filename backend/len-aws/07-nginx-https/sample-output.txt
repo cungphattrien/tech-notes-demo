@@ -1,0 +1,92 @@
+
+################ 1. Run nginx and the application; only nginx opens ports to the machine
+$ docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+SERVICE   STATUS         PORTS
+app       Up 3 seconds   8080/tcp
+nginx     Up 2 seconds   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 0.0.0.0:8443->443/tcp, [::]:8443->443/tcp
+[exit code 0]
+
+$ curl -sS --connect-timeout 3 http://localhost:8081/health
+curl: (28) Failed to connect to localhost port 8081: Timed out
+[exit code 28]
+
+
+################ 2. HTTP is redirected to HTTPS
+$ curl -si http://localhost:8080/health
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.30.9
+Date: Fri, 11 Dec 2026 11:20:18 GMT
+Content-Type: text/html
+Content-Length: 169
+Connection: keep-alive
+Location: https://localhost:8443/health
+
+<html>
+<head><title>301 Moved Permanently</title></head>
+<body>
+<center><h1>301 Moved Permanently</h1></center>
+<hr><center>nginx/1.30.9</center>
+</body>
+</html>
+[exit code 0]
+
+
+################ 3. HTTPS: before trusting the CA, then trusting the demo CA
+$ curl -sS https://localhost:8443/health 2>&1 | head -n 1
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+[exit code 0]
+
+$ curl -sS --cacert certs/ca.crt https://localhost:8443/health
+ok[exit code 0]
+
+$ curl -sv --cacert certs/ca.crt https://localhost:8443/health 2>&1 | grep -iE 'SSL connection|subject:|issuer:|^< HTTP|^< strict-transport'
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+*  subject: CN=localhost
+*  issuer: CN=Moc Demo CA
+< HTTP/1.1 200 
+< Strict-Transport-Security: max-age=60
+[exit code 0]
+
+
+################ 4. What the application sees: when it ignores the X-Forwarded-* headers (none) and when it trusts them (framework)
+$ curl -s --cacert certs/ca.crt https://localhost:8443/caller
+{"protocol":"http","callerAddress":"172.30.0.3","host":"localhost","xForwardedFor":"172.30.0.1","xForwardedProto":"https"}[exit code 0]
+
+$ curl -s --cacert certs/ca.crt https://localhost:8443/caller
+{"protocol":"https","callerAddress":"172.30.0.1","host":"localhost","xForwardedFor":null,"xForwardedProto":null}[exit code 0]
+
+
+################ 5a. The application is fully stopped: what nginx answers
+$ curl -si --cacert certs/ca.crt https://localhost:8443/health | head -n 1
+HTTP/1.1 504 Gateway Time-out
+[exit code 0]
+
+$ docker compose logs nginx 2>&1 | grep '\[error\]' | tail -n 1
+nginx-1  | 2026/12/11 11:20:25 [error] 32#32: *23 upstream timed out (110: Connection timed out) while connecting to upstream, client: 172.30.0.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://172.30.0.2:8080/health", host: "localhost:8443"
+[exit code 0]
+
+
+################ 5b. The application is restarting: the status code every half second until the application is ready
+$ docker compose restart app, then call https://localhost:8443/health every half second
+status codes: 502 502 502 200 
+
+$ docker compose logs nginx 2>&1 | grep 'Connection refused' | tail -n 1
+nginx-1  | 2026/12/11 11:20:30 [error] 21#21: *35 connect() failed (111: Connection refused) while connecting to upstream, client: 172.30.0.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://172.30.0.2:8080/health", host: "localhost:8443"
+[exit code 0]
+
+
+################ 6. The application answers too slowly (nginx waits at most 2 seconds)
+$ curl -si --cacert certs/ca.crt -w '\n(took %{time_total} seconds)\n' 'https://localhost:8443/slow?seconds=5' | grep -E '^HTTP|took '
+HTTP/1.1 504 Gateway Time-out
+(took 2.014404 seconds)
+[exit code 0]
+
+$ curl -s --cacert certs/ca.crt 'https://localhost:8443/slow?seconds=1'
+done after 1 seconds[exit code 0]
+
+$ docker compose logs nginx 2>&1 | grep 'timed out' | tail -n 1
+nginx-1  | 2026/12/11 11:20:33 [error] 21#21: *39 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 172.30.0.1, server: localhost, request: "GET /slow?seconds=5 HTTP/1.1", upstream: "http://172.30.0.2:8080/slow?seconds=5", host: "localhost:8443"
+[exit code 0]
+
+
+################ 7. Clean up
