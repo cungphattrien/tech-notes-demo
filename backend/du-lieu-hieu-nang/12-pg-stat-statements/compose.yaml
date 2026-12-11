@@ -1,0 +1,14 @@
+# PostgreSQL 17 có bật pg_stat_statements. Cổng 5442. Chỉ cần Docker.
+services:
+  db:
+    image: postgres:17
+    container_name: moc-pgss-db
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: moc-dev
+    ports:
+      - "5442:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
