@@ -1,0 +1,6 @@
+{
+  "name": "junior-journey-14",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test self-review.test.ts" }
+}

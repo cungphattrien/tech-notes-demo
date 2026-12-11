@@ -1,0 +1,14 @@
+[
+  { "week": 1, "task": "Chạy được dự án và sửa lỗi nút đăng ký lệch trên điện thoại", "skills": ["read-legacy-code", "write-code"], "evidence": "PR #198", "outcome": "good" },
+  { "week": 1, "task": "Hỏi anh Phúc về cấu trúc thư mục bằng tin nhắn có đường dẫn và câu hỏi cụ thể", "skills": ["communication"], "evidence": "tin nhắn kênh #moc-dev ngày 05/10", "outcome": "good" },
+  { "week": 2, "task": "Thêm trường ghi chú vào đơn hàng", "skills": ["write-code", "testing"], "evidence": "PR #201, thêm 6 test", "outcome": "good" },
+  { "week": 2, "task": "Ước lượng 4 giờ, thực tế 7 giờ", "skills": ["estimation"], "evidence": "ghi chú task #201", "outcome": "not-good" },
+  { "week": 3, "task": "Đọc và sửa một lỗi múi giờ ở báo cáo", "skills": ["read-legacy-code"], "evidence": "PR #205", "outcome": "good" },
+  { "week": 4, "task": "API lọc đơn theo trạng thái", "skills": ["write-code", "testing", "estimation"], "evidence": "PR #209, 11 giờ so với ước lượng 6 giờ", "outcome": "not-good" },
+  { "week": 4, "task": "Nhận góp ý của chị Hạnh: nên tách hàm 80 dòng thành hàm nhỏ", "skills": ["learn-fast"], "evidence": "nhận xét trên PR #209", "outcome": "good" },
+  { "week": 5, "task": "Tách hàm theo góp ý và tự viết thêm test cho hàm mới", "skills": ["learn-fast", "testing"], "evidence": "PR #212, 5 test mới", "outcome": "good" },
+  { "week": 5, "task": "Làm việc với anh Karl ở múi giờ khác bằng tin nhắn có hạn kèm múi giờ", "skills": ["communication"], "evidence": "chuỗi tin nhắn ngày 03/11", "outcome": "good" },
+  { "week": 6, "task": "Báo trễ task bộ lọc đơn ngay cuối ngày thứ ba thay vì chờ bị hỏi", "skills": ["communication", "estimation"], "evidence": "báo cáo cuối ngày 15/12", "outcome": "good" },
+  { "week": 7, "task": "Trang cài đặt tài khoản", "skills": ["write-code"], "evidence": "PR #220, 10 giờ so với ước lượng 8 giờ", "outcome": "good" },
+  { "week": 8, "task": "Cập nhật README để người mới chạy được dự án", "skills": ["communication", "read-legacy-code"], "evidence": "PR #226", "outcome": "good" }
+]
