@@ -1,0 +1,70 @@
+# - moto + aws-cli: MÔ PHỎNG RDS và Secrets Manager (không có database RDS thật, không có quản lý mật khẩu thật).
+# - db: PostgreSQL 17 THẬT trong container, đóng vai "database mà RDS sẽ cung cấp", để kiểm tra việc nối bằng mật khẩu lấy từ secret.
+# Mật khẩu của db được sinh lúc chạy (biến DB_PASSWORD của script), không nằm trong file nào.
+services:
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto-rds
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  db:
+    image: postgres:17
+    container_name: moc-rds-gia
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?chạy bằng chay.sh để có DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U moc -d moc"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  thu:
+    image: amazon/aws-cli:latest
+    profiles: ["thu"]
+    entrypoint: ["/bin/sh", "/work/thu.sh"]
+    volumes:
+      - ./thu.sh:/work/thu.sh:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: thu
+      AWS_SECRET_ACCESS_KEY: thu
+      AWS_PAGER: ""
+      DB_PASSWORD: ${DB_PASSWORD:?}
+    depends_on:
+      moto:
+        condition: service_healthy
+
+  app-dung:
+    build:
+      context: .
+      dockerfile: Dockerfile.dung
+    image: moc/order-api-secret-luc-chay
+    profiles: ["app"]
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: thu          # trên AWS thật đây là role của task/instance, không phải khóa
+      AWS_SECRET_ACCESS_KEY: thu
+      AWS_PAGER: ""
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app-sai:
+    build:
+      context: .
+      dockerfile: Dockerfile.sai
+      args:
+        DB_PASSWORD: ${DB_PASSWORD:?}
+    image: moc/order-api-mat-khau-trong-image
+    profiles: ["app"]
+    depends_on:
+      db:
+        condition: service_healthy

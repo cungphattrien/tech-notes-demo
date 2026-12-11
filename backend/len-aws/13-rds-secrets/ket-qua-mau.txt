@@ -1,0 +1,24 @@
+=== 1. RDS: DB instance riêng tư, để RDS tự quản lý mật khẩu bản chủ ===
+trạng thái: available (do moto trả lời)
+engine: postgres
+loại máy: db.t4g.micro
+công khai: False
+multi-AZ: False
+endpoint: order-db.aaaaaaaaaa.ap-southeast-1.rds.amazonaws.com
+secret do RDS tạo: arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:rds!db-e8661f70-9d36-4...
+
+=== 2. Secrets Manager: secret của ứng dụng (mật khẩu của db thật trong Docker) ===
+tên: order-api/db
+các trường trong secret: username password host port dbname 
+độ dài mật khẩu trong secret: 24 ký tự (không in giá trị)
+
+=== 3. Cách đúng: app lấy secret lúc khởi động ===
+đã lấy secret order-api/db, nối tới db:5432/moc bằng người dùng moc
+nối được: current_user=moc
+
+=== 4. Cách sai: mật khẩu nằm trong image ===
+nối được: current_user=moc
+
+=== 5. Mật khẩu có lộ ra khỏi image không? ===
+moc/order-api-secret-luc-chay: dòng chứa mật khẩu trong docker history: 0; trong cấu hình Env của image: 0
+moc/order-api-mat-khau-trong-image: dòng chứa mật khẩu trong docker history: 2; trong cấu hình Env của image: 1
