@@ -1,4 +1,4 @@
-# PostgreSQL 17 có bật pg_stat_statements. Cổng 5442. Chỉ cần Docker.
+# PostgreSQL 17 with pg_stat_statements enabled. Port 5442. Docker is the only requirement.
 services:
   db:
     image: postgres:17
