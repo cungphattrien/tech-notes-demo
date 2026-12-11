@@ -1,0 +1,19 @@
+=== 1. S3: a bucket for the build, and upload the jar ===
+<date time>   19964379 order-api.jar
+
+=== 2. IAM: a role for EC2 that can only read that bucket, wrapped in an instance profile ===
+role inside the instance profile: order-api-ec2
+
+=== 3. Network, SSH key and virtual machine ===
+instance type: t3.micro
+state: running
+key pair: order-api
+instance profile: arn:aws:iam::123456789012:instance-profile/order-api-ec2
+in the chosen subnet: True
+user-data attached to the instance: #!/bin/bash
+
+=== 4. Run exactly the user-data script in an Ubuntu 26.04 container (not EC2) ===
+java: openjdk version "25.0.5.1" 2026-11-17
+process runs as user: moc
+GET /health -> 200
+GET /info -> {"java":"25.0.5.1","shop":"Moc","host":"36c38eeccb02"}

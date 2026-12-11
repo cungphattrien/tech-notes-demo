@@ -1,19 +1,19 @@
-# Tập 11 (chặng 4): EC2 và S3, chạy ứng dụng đầu tiên trên AWS
+# Lesson 11 (stage 4): EC2 and S3, running the first application on AWS
 
-KHÔNG phải AWS thật. Hai phần:
+NOT the real AWS. Two parts:
 
-1. `thu` (moto + AWS CLI): mô phỏng API của S3, IAM và EC2: bucket chứa bản build, role cho EC2 chỉ đọc bucket đó, instance profile, cặp khóa, security group và `run-instances` kèm user-data. Moto chỉ ghi nhận cấu hình, không tạo máy ảo và không chạy user-data.
-2. `may-ao` (Ubuntu 26.04): chạy đúng file `user-data.sh` trong một container để kiểm tra các lệnh cài OpenJDK 25, tạo người dùng `moc` và chạy jar. Đây không phải EC2: không có systemd, không có instance profile, jar được chép từ thư mục chứ không tải từ S3.
+1. `tryit` (moto + AWS CLI): simulates the S3, IAM and EC2 APIs: a bucket for the build, a role for EC2 that can only read that bucket, an instance profile, a key pair, a security group and `run-instances` with user-data. Moto only records the configuration, it does not create a virtual machine and does not run the user-data.
+2. `virtual-machine` (Ubuntu 26.04): runs exactly the `user-data.sh` file in a container to check the commands that install OpenJDK 25, create the user `moc` and run the jar. This is not EC2: there is no systemd, no instance profile, and the jar is copied from a folder instead of downloaded from S3.
 
-Cần jar `order-api-0.0.1-SNAPSHOT.jar` của tập Docker (`../04-docker-spring-boot/target/`); chưa có thì build bằng `mvn package` trong thư mục đó, hoặc thay bằng bất kỳ jar Spring Boot nào có `/health`.
+You need the jar `order-api-0.0.1-SNAPSHOT.jar` from the Docker lesson (`../04-docker-spring-boot/target/`); if it is not there, build it with `mvn package` in that folder, or use any Spring Boot jar that has `/health`.
 
-## Chạy
+## Run
 
 ```
 docker compose up -d moto
-docker compose --profile thu run --rm thu
-docker compose --profile may run --rm may-ao
+docker compose --profile tryit run --rm tryit
+docker compose --profile vm run --rm virtual-machine
 docker compose down -v
 ```
 
-Kết quả mẫu: `ket-qua-mau.txt` (ngày giờ trong dòng liệt kê S3 được thay bằng `<ngày giờ>`).
+Sample result: `sample-output.txt` (the date and time in the S3 listing is replaced with `<date time>`).
