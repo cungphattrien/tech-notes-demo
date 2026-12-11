@@ -1,0 +1,4 @@
+- [x] Tách hàm tinhTongTien ra khỏi hàm tạo đơn | from: anh Phúc | received: 11/12/2026 | due: 15/12/2026 | reported: 15/12/2026
+- [x] Thêm test cho đơn giảm giá đúng 100% | from: anh Phúc | received: 11/12/2026 | due: 16/12/2026 | reported: not yet
+- [ ] Đổi tên biến data thành don_hang_goc | from: anh Phúc | received: 11/12/2026 | due: 18/12/2026 | reported: not yet
+- [ ] Đọc phần triển khai trong README | from: chị Hạnh | received: 11/12/2026 | due: 14/12/2026 | reported: not yet
