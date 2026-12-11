@@ -1,22 +1,22 @@
-# Tập 8 (chặng 3): Rate limiting bằng Redis trong Spring Boot
+# Part 8 (stage 3): Rate limiting with Redis in Spring Boot
 
-Series: Tối ưu backend: database, cache và hàng đợi (`toi-uu-backend`). Spring Boot 4.1.2, Java 25, Redis 8. Dữ liệu quán Mộc là minh họa;
-số đo là số trên máy chạy demo (12 nhân, Docker Desktop), một máy duy nhất.
+Series: Backend optimisation: database, cache and queues (`toi-uu-backend`). Spring Boot 4.1.2, Java 25, Redis 8. The data of the Moc shop is illustrative;
+the measurements are numbers from the machine that ran the demo (12 cores, Docker Desktop), a single machine.
 
-Ba cách giới hạn tốc độ, cùng giao diện `GioiHan.thu(khoa)`: `DocRoiGhiSai` (đọc rồi tăng, cách sai), `CuaSoCoDinh` (`INCR` kèm `EXPIRE`, chia thời gian thành các khúc đều nhau),
-và `CuaSoTruot` (sorted set kèm script Lua `src/main/resources/scripts/cua-so-truot.lua`, đếm trong khoảng thời gian gần nhất tính lùi từ bây giờ).
-`GioiHanInterceptor` đặt cửa sổ trượt trước mọi đường dẫn `/api/**`: quá giới hạn thì trả `429` kèm `Retry-After`; Redis không trả lời thì cho qua (mở cửa).
+Three ways of limiting the rate, behind the same interface `RateLimiter.tryAcquire(key)`: `ReadThenIncrementWrong` (read then increment, the wrong way), `FixedWindow` (`INCR` with `EXPIRE`, time split into equal chunks),
+and `SlidingWindow` (a sorted set with the Lua script `src/main/resources/scripts/sliding-window.lua`, counting within the latest period counted back from now).
+`RateLimitInterceptor` puts the sliding window in front of every `/api/**` path: over the limit it returns `429` with `Retry-After`; if Redis does not answer it lets the request pass (fail open).
 
-## Chạy
+## Run
 
-Chỉ cần Docker (Maven chạy trong container).
+Only Docker is needed (Maven runs in a container).
 
 ```bash
 docker compose up -d redis
-docker compose run --rm thu     # ba thí nghiệm thuật toán (race, ranh giới khúc, thời gian mỗi lần hỏi); lần đầu mất vài phút để tải thư viện
-bash chay-http.sh               # chạy API ở cổng 8082, gọi bằng curl: 429, Retry-After, khóa khác nhau, Redis ngừng trả lời
+docker compose run --rm scenario   # three algorithm experiments (race, chunk boundary, time per check); the first run takes a few minutes to download libraries
+bash run-http.sh                   # runs the API on port 8082 and calls it with curl: 429, Retry-After, different keys, Redis stops answering
 ```
 
-Trên Git Bash Windows đặt `MSYS_NO_PATHCONV=1` (script đã làm sẵn). `ket-qua-mau.txt` là output của một lần chạy cả hai phần; số request "được qua" của cách đọc rồi tăng khác nhau giữa các lần
-(trong một lần chạy khác mình thấy 27 và 12 thay vì 100 và 97). Lưu ý khi nạp script Lua: dùng `new DefaultRedisScript<>(chuỗi, List.class)`; nếu dùng `setLocation(...)` thì Spring kiểm tra thời gian sửa file ở mỗi lần gọi,
-và với thư mục dự án gắn từ Windows vào Docker, mỗi lần gọi mất khoảng 11,6 ms thay vì khoảng 0,3 ms. Dọn: `docker compose down -v`.
+On Git Bash for Windows set `MSYS_NO_PATHCONV=1` (the script already does). `sample-output.txt` is the output of one run of both parts; the number of requests "allowed" by the read-then-increment way differs between runs
+(in another run I saw 27 and 12 instead of 100 and 97). Note when loading the Lua script: use `new DefaultRedisScript<>(string, List.class)`; with `setLocation(...)` Spring checks the file's modification time on every call,
+and with the project folder mounted from Windows into Docker every call took about 11.6 ms instead of about 0.3 ms. Clean up: `docker compose down -v`.

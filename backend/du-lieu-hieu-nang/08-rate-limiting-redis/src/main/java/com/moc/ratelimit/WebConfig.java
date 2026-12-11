@@ -1,19 +1,19 @@
-package vn.moc.gioihan;
+package com.moc.ratelimit;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-class CauHinhWeb implements WebMvcConfigurer {
+class WebConfig implements WebMvcConfigurer {
 
-    private final GioiHanInterceptor interceptor;
+    private final RateLimitInterceptor interceptor;
 
-    CauHinhWeb(GioiHanInterceptor interceptor) {
+    WebConfig(RateLimitInterceptor interceptor) {
         this.interceptor = interceptor;
     }
 
-    /** Chỉ các đường dẫn /api/** bị giới hạn; /health thì không. */
+    /** Only the /api/** paths are limited; /health is not. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(interceptor).addPathPatterns("/api/**");

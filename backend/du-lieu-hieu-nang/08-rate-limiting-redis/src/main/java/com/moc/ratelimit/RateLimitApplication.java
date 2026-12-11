@@ -1,11 +1,11 @@
-package vn.moc.gioihan;
+package com.moc.ratelimit;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class GioiHanApplication {
+public class RateLimitApplication {
     public static void main(String[] args) {
-        SpringApplication.run(GioiHanApplication.class, args);
+        SpringApplication.run(RateLimitApplication.class, args);
     }
 }

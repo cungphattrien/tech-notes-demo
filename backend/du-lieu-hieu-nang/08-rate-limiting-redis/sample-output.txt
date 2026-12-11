@@ -1,0 +1,52 @@
+# docker compose run --rm scenario
+=== 1. 100 threads call at the same time, limit of 10 requests per 60 seconds (3 rounds per way) ===
+Way (round)                         allowed    blocked
+read then increment (wrong) (1)          100          0
+fixed window, INCR (1)                   10         90
+sliding window, Lua (1)                  10         90
+read then increment (wrong) (2)          100          0
+fixed window, INCR (2)                   10         90
+sliding window, Lua (2)                  10         90
+read then increment (wrong) (3)           74         26
+fixed window, INCR (3)                   10         90
+sliding window, Lua (3)                  10         90
+=== 2. The boundary between two chunks: limit of 5 requests per 2 seconds; send 5 requests just before the boundary and 5 just after ===
+fixed window       5 requests before the boundary: allowed 5; 5 requests after the boundary: allowed 5; total within 208 ms: 10
+sliding window     5 requests before the boundary: allowed 5; 5 requests after the boundary: allowed 0; total within 203 ms: 5
+=== 3. Time per check (2,000 sequential calls, always allowed) ===
+fixed window (INCR + EXPIRE)           171 microseconds per call
+sliding window (Lua)                   212 microseconds per call
+
+# bash run-http.sh
+
+################ 1. Seven calls in a row (limit of 5 requests per 10 seconds, the key is the caller's address)
+call 1: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 4 
+call 2: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 3 
+call 3: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 2 
+call 4: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 1 
+call 5: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 0 
+call 6: HTTP/1.1 429  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 0 Retry-After: 10 
+call 7: HTTP/1.1 429  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 0 Retry-After: 10 
+
+################ 2. The content of the answer when blocked
+$ curl -si http://localhost:8082/api/items | sed -n '1p;/^Retry-After/p;/^{/p' | tr -d '\r'
+HTTP/1.1 429 
+Retry-After: 10
+{"error":"Too many requests","retryAfterSeconds":10}[exit code 0]
+
+
+################ 3. Another caller (another API key) is not affected
+key customer-b, call 1: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 4 
+key customer-b, call 2: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 3 
+default address, still blocked: HTTP/1.1 429  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 0 Retry-After: 10 
+
+################ 4. Wait for the Retry-After time to pass, then call again
+after 11 seconds: HTTP/1.1 200  X-RateLimit-Limit: 5 X-RateLimit-Remaining: 4 
+
+################ 5. Redis stops answering: the API keeps running (fail open), with a header saying the limit was skipped
+$ curl -si -w '\n(took %{time_total} seconds)\n' http://localhost:8082/api/items | grep -iE '^HTTP/|^X-RateLimit|took ' | tr -d '\r'
+HTTP/1.1 200 
+X-RateLimit-Status: skipped-because-of-redis-error
+(took 0.310715 seconds)
+[exit code 0]
+

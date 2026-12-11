@@ -11,16 +11,16 @@
   </parent>
 
   <groupId>vn.moc</groupId>
-  <artifactId>gioi-han-lab</artifactId>
+  <artifactId>rate-limit-lab</artifactId>
   <version>0.0.1-SNAPSHOT</version>
-  <name>gioi-han-lab</name>
+  <name>rate-limit-lab</name>
 
   <properties>
     <java.version>25</java.version>
   </properties>
 
   <dependencies>
-    <!-- Spring MVC: API và HandlerInterceptor để chặn request -->
+    <!-- Spring MVC: API and HandlerInterceptor để chặn request -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>

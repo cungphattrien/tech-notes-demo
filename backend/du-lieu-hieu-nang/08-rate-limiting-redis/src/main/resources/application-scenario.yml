@@ -1,0 +1,8 @@
+# Profile "scenario": only runs the algorithm experiments, no HTTP port is opened.
+spring:
+  main:
+    web-application-type: none
+  data:
+    redis:
+      timeout: 2s                # a longer timeout for the first connection of the scenario (the HTTP API still uses 300 ms)
+      connect-timeout: 2s

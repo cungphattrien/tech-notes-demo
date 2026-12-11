@@ -1,8 +1,8 @@
-# Redis, một container chạy kịch bản thuật toán (thu) và một container chạy API có giới hạn tốc độ (app). Chỉ cần Docker.
+# Redis, a container that runs the algorithm scenarios (scenario) and a container that runs the API with rate limiting (app). Only Docker is needed.
 services:
   redis:
     image: redis:8
-    container_name: moc-gioihan-redis
+    container_name: moc-ratelimit-redis
     ports:
       - "6382:6379"
     healthcheck:
@@ -11,9 +11,9 @@ services:
       timeout: 3s
       retries: 30
 
-  thu:
+  scenario:
     image: maven:3.9-eclipse-temurin-25
-    profiles: ["thu"]            # docker compose run --rm thu: chạy các thí nghiệm thuật toán rồi thoát
+    profiles: ["scenario"]            # docker compose run --rm scenario: runs the algorithm experiments and exits
     working_dir: /app
     volumes:
       - .:/app
@@ -24,11 +24,11 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=thu"]
+    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=scenario"]
 
   app:
     image: maven:3.9-eclipse-temurin-25
-    profiles: ["app"]            # docker compose --profile app up -d app: chạy API ở cổng 8082 trên máy bạn
+    profiles: ["app"]            # docker compose --profile app up -d app: runs the API on port 8082 of your machine
     working_dir: /app
     volumes:
       - .:/app

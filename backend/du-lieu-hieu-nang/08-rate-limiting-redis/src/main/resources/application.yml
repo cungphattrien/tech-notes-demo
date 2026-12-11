@@ -5,12 +5,12 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6382}
-      timeout: 300ms             # chờ Redis trả lời tối đa 300 ms mỗi lệnh (mặc định của Lettuce là 60 giây)
+      timeout: 300ms             # wait for Redis at most 300 ms per command (Lettuce's default is 60 seconds)
       connect-timeout: 500ms
 moc:
-  gioi-han:
-    so-luong: 5                  # tối đa 5 request
-    cua-so-ms: 10000             # trong 10 giây, cho mỗi khóa (API key hoặc địa chỉ người gọi)
+  rate-limit:
+    limit: 5                  # at most 5 requests
+    window-ms: 10000             # within 10 seconds, for each key (API key or the caller's address)
 logging:
   level:
     root: WARN
