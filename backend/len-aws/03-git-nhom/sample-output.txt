@@ -1,0 +1,154 @@
+
+################ 0. Preparation: the origin repo and An's copy
+$ git --version
+git version 2.53.0
+
+
+################ 1. Binh builds the delivery fee feature on his own branch and pushes it
+$ git switch -c feat/delivery-fee
+Switched to a new branch 'feat/delivery-fee'
+
+$ git push -q -u origin feat/delivery-fee
+
+
+################ 2. An builds the discount feature, two commits, also on his own branch
+$ git switch -c feat/discount
+Switched to a new branch 'feat/discount'
+
+$ git push -q -u origin feat/discount
+
+$ git log --oneline --graph --all
+* 933b3dd Note how to use the discount in the README
+* 9c91e18 Add the discount percent parameter
+* ac11654 Initial commit: calculate the order total
+
+
+################ 3. Binh's pull request is merged first (simulates the Merge button on GitHub with a third copy)
+
+################ 4. An updates his branch from main. Way 1: merge main into the branch
+$ git fetch -q origin
+
+$ git switch -c discount-merge feat/discount
+Switched to a new branch 'discount-merge'
+
+$ git merge origin/main || true
+Auto-merging src/Order.java
+CONFLICT (content): Merge conflict in src/Order.java
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ cat src/Order.java
+public class Order {
+
+<<<<<<< HEAD
+    static long calculateTotal(long itemPrice, int quantity, int discountPercent) {
+        return itemPrice * quantity * (100 - discountPercent) / 100;
+=======
+    static long calculateTotal(long itemPrice, int quantity, long deliveryFee) {
+        return itemPrice * quantity + deliveryFee;
+>>>>>>> origin/main
+    }
+}
+
+$ git add src/Order.java && git commit -q --no-edit
+
+$ git log --oneline --graph
+*   07db468 Merge remote-tracking branch 'origin/main' into discount-merge
+|\  
+| *   c059000 Merge pull request #1 from binh/feat/delivery-fee
+| |\  
+| | * 9e5bd51 Add the delivery fee to the total
+| |/  
+* | 933b3dd Note how to use the discount in the README
+* | 9c91e18 Add the discount percent parameter
+|/  
+* ac11654 Initial commit: calculate the order total
+
+
+################ 5. Way 2: rebase the branch onto main (start again from the original feat/discount branch)
+$ git switch feat/discount
+Switched to branch 'feat/discount'
+Your branch is up to date with 'origin/feat/discount'.
+
+$ git rebase origin/main || true
+Rebasing (1/2)Auto-merging src/Order.java
+CONFLICT (content): Merge conflict in src/Order.java
+error: could not apply 9c91e18... Add the discount percent parameter
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+hint: Disable this message with "git config set advice.mergeConflict false"
+Could not apply 9c91e18... # Add the discount percent parameter
+
+$ git add src/Order.java && git rebase --continue
+[detached HEAD 62e807a] Add the discount percent parameter
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+Rebasing (2/2)Successfully rebased and updated refs/heads/feat/discount.
+
+$ git log --oneline --graph
+* 329ab2d Note how to use the discount in the README
+* 62e807a Add the discount percent parameter
+*   c059000 Merge pull request #1 from binh/feat/delivery-fee
+|\  
+| * 9e5bd51 Add the delivery fee to the total
+|/  
+* ac11654 Initial commit: calculate the order total
+
+
+################ 6. After the rebase the history of the branch changed, so a normal push is rejected
+$ git push origin feat/discount || true
+To /home/moc/workspace/origin.git
+ ! [rejected]        feat/discount -> feat/discount (non-fast-forward)
+error: failed to push some refs to '/home/moc/workspace/origin.git'
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. If you want to integrate the remote changes,
+hint: use 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+
+$ git push --force-with-lease origin feat/discount
+To /home/moc/workspace/origin.git
+ + 933b3dd...329ab2d feat/discount -> feat/discount (forced update)
+
+
+################ 7. Squash: put the whole branch into one commit on main (the Squash and merge button does this on the GitHub side)
+$ git switch -c discount-squash origin/main
+Switched to a new branch 'discount-squash'
+branch 'discount-squash' set up to track 'origin/main'.
+
+$ git merge --squash feat/discount
+Updating c059000..329ab2d
+Fast-forward
+Squash commit -- not updating HEAD
+ README.md      | 1 +
+ src/Order.java | 4 ++--
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+$ git commit -q -m 'Add the discount to orders (#2)'
+
+$ git log --oneline --graph
+* 3443566 Add the discount to orders (#2)
+*   c059000 Merge pull request #1 from binh/feat/delivery-fee
+|\  
+| * 9e5bd51 Add the delivery fee to the total
+|/  
+* ac11654 Initial commit: calculate the order total
+
+
+################ 8. --force-with-lease protects the commits of other people
+$ git fetch -q origin && git switch -c review origin/feat/discount
+Switched to a new branch 'review'
+branch 'review' set up to track 'origin/feat/discount'.
+
+$ git push -q origin review:feat/discount
+
+$ git switch feat/discount
+Switched to branch 'feat/discount'
+Your branch is up to date with 'origin/feat/discount'.
+
+$ git commit -q --amend -m 'Note how to use the discount in the README (reworded)'
+
+$ git push --force-with-lease origin feat/discount || true
+To /home/moc/workspace/origin.git
+ ! [rejected]        feat/discount -> feat/discount (stale info)
+error: failed to push some refs to '/home/moc/workspace/origin.git'
+
