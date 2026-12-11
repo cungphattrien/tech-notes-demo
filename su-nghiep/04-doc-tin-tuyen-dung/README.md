@@ -1,12 +1,12 @@
-# Tập 4 — Đọc tin tuyển dụng và nộp đơn có chiến lược
+# Lesson 4 — Read job posts and apply with a strategy
 
-Mọi tin tuyển dụng, điểm số và kết quả ở đây là minh họa (nhân vật Minh), không phải số liệu thị trường.
+Every job post, score and result here is illustrative (the character Minh), not market data.
 
-- `ba-tin-tuyen-dung.md` — ba tin mẫu: A (hợp), B (nộp được), C (nên bỏ qua).
-- `bang-cham-tin.md` — năm câu hỏi chấm độ phù hợp, tối đa 10 điểm.
-- `diem-ba-tin.md` — điểm của ba tin: 10, 6 và 1.
-- `loi-nhan-tin-a.md` — lời nhắn gửi kèm hồ sơ, viết riêng cho tin A.
-- `don-ung-tuyen.csv` — bảng theo dõi đơn đã nộp, có cột "việc tiếp theo".
-- `email-hoi-lai.md` — email hỏi lại sau một tuần.
+- `three-job-posts.md` — three sample posts: A (a fit), B (can apply), C (skip it).
+- `posting-scorecard.md` — five questions that score the fit, 10 points at most.
+- `three-posts-scores.md` — the scores of the three posts: 10, 6 and 1.
+- `cover-note-post-a.md` — the note sent with the application, written for post A.
+- `applications.csv` — a tracking sheet of the applications, with a "next step" column.
+- `follow-up-email.md` — the email that asks again after one week.
 
-Còn lại: Minh được mời phỏng vấn kỹ thuật sau một tuần nữa. Tập 5: chuẩn bị phỏng vấn.
+What is left: Minh is invited to a technical interview in a week. Lesson 5: prepare for the interview.

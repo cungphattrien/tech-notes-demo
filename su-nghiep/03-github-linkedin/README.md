@@ -1,7 +1,7 @@
-# Tập 3 — GitHub và LinkedIn cho junior: hồ sơ khiến người ta bấm vào
+# Lesson 3 — GitHub and LinkedIn for juniors: a profile that people click
 
-- `github-profile-README.md` — README trang cá nhân GitHub mẫu của Minh (nhân vật minh họa).
-- `linkedin-mau.md` — tiêu đề, mục Giới thiệu và mục Đáng chú ý trên LinkedIn, trước và sau khi sửa.
-- `checklist-ho-so.md` — checklist 15 phút cho cả hai trang.
+- `github-profile-README.md` — a sample GitHub profile README of Minh (an illustrative character).
+- `linkedin-sample.md` — the headline, the About section and the Featured section on LinkedIn, before and after fixing.
+- `profile-checklist.md` — a 15-minute checklist for both pages.
 
-Còn lại: hồ sơ đã gọn, giờ tìm việc ở đâu và nộp thế nào cho có chiến lược? Tập 4.
+What is left: the profile is tidy, so where do you look for jobs and how do you apply with a strategy? Lesson 4.

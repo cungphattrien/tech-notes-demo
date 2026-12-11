@@ -1,16 +1,16 @@
-# Tập 6 — Vượt vòng phỏng vấn kỹ thuật và live coding
+# Lesson 6 — Pass the technical interview round and live coding
 
-Minh và công ty A là minh họa. Bài luyện là một bài live coding điển hình, giải trong 20 phút.
+Minh and company A are illustrative. The exercise is a typical live coding task, solved in 20 minutes.
 
-- `bai-luyen/ban-dau.ts` — bản viết vội trong 6 phút đầu, trước khi hỏi lại đề: sai ở ví dụ đầu tiên.
-- `bai-luyen/top-ghi-chu.ts` — bản sau khi hỏi lại đề và đi qua ví dụ bằng tay.
-- `bai-luyen/top-ghi-chu.test.ts` — 7 test, mỗi test bảo vệ một luật của đề.
+- `practice/first-attempt.ts` — the version written in a hurry in the first 6 minutes, before asking about the task: wrong on the first example.
+- `practice/top-notes.ts` — the version after asking about the task and walking through the example by hand.
+- `practice/top-notes.test.ts` — 7 tests, each one protects one rule of the task.
 
 ```bash
-node bai-luyen/ban-dau.ts                  # bản vội: đếm sai
-node bai-luyen/top-ghi-chu.test.ts         # bản sửa: 7 test
+node practice/first-attempt.ts             # hurried version: counts wrong
+node practice/top-notes.test.ts            # fixed version: 7 tests
 ```
 
-Cần Node.js 22.18+ (chạy thẳng file .ts, không cần cài gì).
+Needs Node.js 22.18+ (runs the .ts file directly, nothing to install).
 
-Còn lại: sau vòng kỹ thuật là vòng với HR, người hỏi về bản thân Minh chứ không hỏi code. Tập 7.
+What is left: after the technical round comes the round with HR, who asks about Minh himself and not about code. Lesson 7.
