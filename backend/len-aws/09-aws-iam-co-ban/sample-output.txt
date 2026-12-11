@@ -1,0 +1,18 @@
+=== 1. Preparation (5 commands) ===
+created the bucket, the user, the policy arn:aws:iam::123456789012:policy/read-only-moc-dish-photos and one access key
+this lesson tries with: AKIARZPUZDIKOHBOPH5C
+
+=== 2. Use the key of the read-only user ===
+--- sts get-caller-identity
+{
+    "UserId": "x6iyrmtd8ou13i4dlrb1",
+    "Account": "123456789012",
+    "Arn": "arn:aws:iam::123456789012:user/minh-photo-reader"
+}
+--- s3 ls s3://moc-dish-photos (read is allowed)
+OK, the bucket can be read (it is empty)
+--- s3 cp to the bucket (write is not allowed)
+upload failed: ../tmp/photo.txt to s3://moc-dish-photos/photo.txt An error occurred (AccessDenied) when calling the PutObject operation: Access Denied
+--- iam list-users (IAM is not allowed)
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the ListUsers operation: User: arn:aws:iam::123456789012:user/minh-photo-reader is not authorized to perform: iam:ListUsers
