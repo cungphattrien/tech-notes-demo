@@ -1,0 +1,38 @@
+# Hai phần tách biệt:
+# - moto + aws-cli: MÔ PHỎNG API ECR (repository, tag bất biến, quét khi push, vòng đời image, token đăng nhập).
+# - registry: kho image tối giản (Docker Distribution) để đẩy và kéo image THẬT bằng docker. Không phải ECR.
+services:
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto-ecr
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  registry:
+    image: registry:3
+    container_name: moc-registry
+    ports:
+      - "5001:5000"
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+
+  thu:
+    image: amazon/aws-cli:latest
+    profiles: ["thu"]
+    entrypoint: ["/bin/sh", "/work/thu.sh"]
+    volumes:
+      - ./thu.sh:/work/thu.sh:ro
+      - ./chinh-sach-vong-doi.json:/work/chinh-sach-vong-doi.json:ro
+      - ./manifest.json:/work/manifest.json:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: thu
+      AWS_SECRET_ACCESS_KEY: thu
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy
