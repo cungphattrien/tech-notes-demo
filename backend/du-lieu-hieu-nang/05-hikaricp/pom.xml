@@ -10,7 +10,7 @@
     <relativePath/>
   </parent>
 
-  <groupId>vn.moc</groupId>
+  <groupId>com.moc</groupId>
   <artifactId>hikari-lab</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>hikari-lab</name>

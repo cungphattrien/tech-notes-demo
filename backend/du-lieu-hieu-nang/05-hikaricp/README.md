@@ -1,21 +1,21 @@
-# Tập 5 (chặng 3): Connection pool và HikariCP, cấu hình bao nhiêu kết nối là đủ
+# Part 5 (stage 3): Connection pool and HikariCP, how many connections are enough
 
-Series: Tối ưu backend: database, cache và hàng đợi (`toi-uu-backend`). Tập này nối tiếp tập 4 (`../04-khoa-lac-quan/`): ở đó 100 luồng chạy qua
-pool mặc định 10 kết nối của Hikari. Tập này đo xem kích thước pool ảnh hưởng thế nào. Spring Boot 4.1.2, Java 25, PostgreSQL 17.
-Dữ liệu quán Mộc là minh họa; số đo là số trên máy chạy demo (12 nhân, Docker Desktop), một máy duy nhất.
+Series: Backend optimisation: database, cache and queues (`toi-uu-backend`). This part continues part 4 (`../04-optimistic-locking/`): there, 100 threads went through
+Hikari's default pool of 10 connections. This part measures how the pool size changes things. Spring Boot 4.1.2, Java 25, PostgreSQL 17.
+The data of the Moc shop is illustrative; the measurements are numbers from the machine that ran the demo (12 cores, Docker Desktop), a single machine.
 
-`PhongThiNghiem.java` chạy năm thí nghiệm: (1) cấu hình mặc định của pool do Spring Boot tạo, (2) 400 truy vấn từ 100 luồng với pool 1 đến 64 kết nối,
-cho hai loại truy vấn (nặng CPU và chủ yếu là chờ), (3) pool hết kết nối và thông báo lỗi, (4) `leakDetectionThreshold` bắt kết nối giữ quá lâu,
-(5) pool lớn hơn `max_connections` của PostgreSQL. Mỗi thí nghiệm tự tạo `HikariDataSource` riêng để đổi cấu hình; thí nghiệm 1 dùng pool do Spring Boot tạo.
+`HikariLab.java` runs five experiments: (1) the default configuration of the pool Spring Boot creates, (2) 400 queries from 100 threads with a pool of 1 to 64 connections,
+for two kinds of query (CPU-heavy and mostly waiting), (3) the pool runs out of connections and the error message, (4) `leakDetectionThreshold` catches a connection held too long,
+(5) a pool bigger than PostgreSQL's `max_connections`. Every experiment creates its own `HikariDataSource` so the configuration is easy to change; experiment 1 uses the pool Spring Boot creates.
 
-## Chạy
+## Run
 
-Chỉ cần Docker (Maven chạy trong container).
+Only Docker is needed (Maven runs in a container).
 
 ```bash
-docker compose up -d db        # PostgreSQL 17 ở cổng 5444
-docker compose run --rm thu    # chạy cả năm thí nghiệm (lần đầu mất vài phút để tải thư viện)
+docker compose up -d db           # PostgreSQL 17 on port 5444
+docker compose run --rm scenario  # runs all five experiments (the first run takes a few minutes to download libraries)
 ```
 
-Trên Git Bash Windows đặt `MSYS_NO_PATHCONV=1` trước các lệnh `docker`. `ket-qua-mau.txt` là output của một lần chạy; thời gian khác nhau giữa
-các lần và giữa các máy. Dọn: `docker compose down -v`.
+On Git Bash for Windows set `MSYS_NO_PATHCONV=1` before the `docker` commands. `sample-output.txt` is the output of one run; the times differ between
+runs and between machines. Clean up: `docker compose down -v`.
