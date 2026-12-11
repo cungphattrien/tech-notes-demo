@@ -2,8 +2,7 @@
 // Usage: node check-star.ts answer-before.md
 import { readFileSync } from "node:fs";
 
-const SECTIONS = ["Tình huống", "Nhiệm vụ", "Hành động", "Kết quả"] as const; // the headings used in the Vietnamese answer files
-const LABEL = { "Tình huống": "Situation", "Nhiệm vụ": "Task", "Hành động": "Action", "Kết quả": "Result" } as const; // English names for the output
+const SECTIONS = ["Tình huống", "Nhiệm vụ", "Hành động", "Kết quả"] as const; const LABEL = { "Tình huống": "Situation", "Nhiệm vụ": "Task", "Hành động": "Action", "Kết quả": "Result" } as const; // headings of the Vietnamese answer files, English names for the output
 const WORDS_PER_MINUTE = 130; // speaking speed I picked to estimate; time yourself reading a paragraph aloud to replace it with your own number
 const GOOD_TIME = [60, 120]; // seconds: the range I set for a behavioral answer
 
