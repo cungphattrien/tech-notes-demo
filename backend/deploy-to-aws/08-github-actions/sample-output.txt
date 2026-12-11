@@ -1,11 +1,11 @@
 
 ################ 1. Check the workflow syntax with actionlint: the correct file
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/08-github-actions":/repo -w /repo rhysd/actionlint:1.7.12 -no-color .github/workflows/ci.yml
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/08-github-actions":/repo -w /repo rhysd/actionlint:1.7.12 -no-color .github/workflows/ci.yml
 [exit code 0]
 
 
 ################ 2. actionlint with the workflow that is wrong on purpose
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/08-github-actions":/repo -w /repo rhysd/actionlint:1.7.12 -no-color bad-example/ci-wrong.yml
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/08-github-actions":/repo -w /repo rhysd/actionlint:1.7.12 -no-color bad-example/ci-wrong.yml
 bad-example/ci-wrong.yml:15:49: got unexpected EOF while lexing end marker }}, expecting '}' [expression]
    |
 15 |           DB_PASSWORD: ${{ secrets.DB_PASSWORD }
@@ -26,7 +26,7 @@ bad-example/ci-wrong.yml:20:23: property "evnt_name" is not defined in object ty
 
 
 ################ 3. The job test: mvn -B verify (only the summary lines are printed)
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/08-github-actions":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -B verify 2>&1 | grep -E 'Tests run:|BUILD|Total time'
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/08-github-actions":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -B verify 2>&1 | grep -E 'Tests run:|BUILD|Total time'
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.143 s -- in com.moc.orderapi.OrderApiApplicationTests
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in com.moc.orderapi.TotalCalculatorTest
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
@@ -36,7 +36,7 @@ $ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-note
 
 
 ################ 4. The job test when a test is red (change >= to > in TotalCalculator.java)
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/08-github-actions":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -B verify 2>&1 | grep -E 'Tests run:|FAIL|expected|BUILD'
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/08-github-actions":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -B verify 2>&1 | grep -E 'Tests run:|FAIL|expected|BUILD'
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.208 s -- in com.moc.orderapi.OrderApiApplicationTests
 [ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.034 s <<< FAILURE! -- in com.moc.orderapi.TotalCalculatorTest
 [ERROR] com.moc.orderapi.TotalCalculatorTest.orderExactlyAtThresholdGetsTenPercentOff -- Time elapsed: 0.013 s <<< FAILURE!

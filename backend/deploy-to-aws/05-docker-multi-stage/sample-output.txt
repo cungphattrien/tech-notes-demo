@@ -8,10 +8,10 @@ eclipse-temurin:25-jre   daac5882d913        480MB          122MB
 
 
 ################ 2. Build the jar to see the layers that Spring Boot can split (Maven in a container)
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/05-docker-multi-stage":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/05-docker-multi-stage":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
 -> took 39.1 seconds
 
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/05-docker-multi-stage/target":/t eclipse-temurin:25-jre java -Djarmode=tools -jar /t/order-api-0.0.1-SNAPSHOT.jar list-layers
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/05-docker-multi-stage/target":/t eclipse-temurin:25-jre java -Djarmode=tools -jar /t/order-api-0.0.1-SNAPSHOT.jar list-layers
 dependencies
 spring-boot-loader
 snapshot-dependencies

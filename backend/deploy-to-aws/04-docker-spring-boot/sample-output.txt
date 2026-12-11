@@ -1,6 +1,6 @@
 
 ################ 1. Build the jar with Maven in a container (the volume moc-m2-demo keeps the downloaded libraries)
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/04-docker-spring-boot":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/04-docker-spring-boot":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
 -> took 38.7 seconds
 
 $ ls -l target/order-api-0.0.1-SNAPSHOT.jar
@@ -100,7 +100,7 @@ $ docker build -f Dockerfile.build-in-image -t order-api:2 .
 
 
 ################ 7. Same changed line, build again with way 1 (Maven outside + copy the jar)
-$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/04-docker-spring-boot":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
+$ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/deploy-to-aws/04-docker-spring-boot":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
 -> took 5.0 seconds
 
 $ docker build -t order-api:1 .
