@@ -1,0 +1,125 @@
+=================== 01-atomicity
+--- Without a transaction: every statement commits by itself
+ERROR:  new row for relation "stock" violates check constraint "stock_quantity_check"
+DETAIL:  Failing row contains (Flan, -1).
+ order_count 
+-------------
+           1
+(1 row)
+
+--- With a transaction: BEGIN ... ROLLBACK
+ERROR:  new row for relation "stock" violates check constraint "stock_quantity_check"
+DETAIL:  Failing row contains (Flan, -1).
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ order_count 
+-------------
+           0
+(1 row)
+
+
+=================== 02-mvcc
+--- Before the update
+ ctid  | xmin | xmax |    item     | quantity 
+-------+------+------+-------------+----------
+ (0,6) |  751 |    0 | Milk coffee |      100
+(1 row)
+
+--- The running transaction has the id:
+ ma_transaction 
+----------------
+            752
+(1 row)
+
+--- After the update
+ ctid  | xmin | xmax |    item     | quantity 
+-------+------+------+-------------+----------
+ (0,7) |  752 |    0 | Milk coffee |       99
+(1 row)
+
+
+=================== 03-dirty-read
+[A] A: start, ask for READ UNCOMMITTED (the SQL standard level that allows reading uncommitted data)
+[B] B: change the stock from 100 to 0 but do NOT commit yet
+[A] A: read the stock while B has changed it but not committed
+[A]  quantity 
+[A] ----------
+[A]       100
+[A] (1 row)
+[A] 
+[B] B: rollback
+
+=================== 04-read-committed
+[A] A: BEGIN (the default level READ COMMITTED), first read
+[A]  quantity 
+[A] ----------
+[A]         1
+[A] (1 row)
+[A] 
+[B] B: sell the last flan and commit
+[A] A: second read (B has committed)
+[A]  quantity 
+[A] ----------
+[A]         0
+[A] (1 row)
+[A] 
+
+=================== 05-repeatable-read
+[A] A: BEGIN ISOLATION LEVEL REPEATABLE READ, first read
+[A]  quantity 
+[A] ----------
+[A]         1
+[A] (1 row)
+[A] 
+[B] B: sell the last flan and commit
+[A] A: second read (B has committed)
+[A]  quantity 
+[A] ----------
+[A]         1
+[A] (1 row)
+[A] 
+[A] A: try to update the very row B just updated
+[A] ERROR:  could not serialize access due to concurrent update
+
+=================== 06-lost-update
+[A] A: read the stock, see there is some left, then wait (like code that reads into Java and writes later)
+[A] A: remaining = 1
+[B] B: read the stock, also see there is some left
+[B] B: remaining = 1
+[A] A: type COMMIT
+[B] B: type COMMIT
+
+--- Final result
+ flan_stock 
+------------
+          0
+(1 row)
+
+ id | customer | item | quantity 
+----+----------+------+----------
+  1 | Lan      | Flan |        1
+  2 | Minh     | Flan |        1
+(2 rows)
+
+
+=================== 07-lost-update-rr
+[A] A: read the stock, see there is some left, then wait (like code that reads into Java and writes later)
+[A] A: remaining = 1
+[B] B: read the stock, also see there is some left
+[B] B: remaining = 1
+[A] A: type COMMIT
+[B] ERROR:  could not serialize access due to concurrent update
+[B] ERROR:  current transaction is aborted, commands ignored until end of transaction block
+[B] B: type COMMIT
+
+--- Final result
+ flan_stock 
+------------
+          0
+(1 row)
+
+ id | customer | item | quantity 
+----+----------+------+----------
+  1 | Lan      | Flan |        1
+(1 row)
+
+

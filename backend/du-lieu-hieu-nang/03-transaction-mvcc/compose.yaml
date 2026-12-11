@@ -1,8 +1,8 @@
-# PostgreSQL 17 cho tập này. Cổng 5442 để không đụng tập 1 (5440), tập 2 (5441) và order-api (5432).
+# PostgreSQL 17 for this part. Port 5442 so it does not clash with part 1 (5440), part 2 (5441) or order-api (5432).
 services:
   db:
     image: postgres:17
-    container_name: moc-giaodich-db
+    container_name: moc-transaction-db
     environment:
       POSTGRES_DB: moc
       POSTGRES_USER: moc

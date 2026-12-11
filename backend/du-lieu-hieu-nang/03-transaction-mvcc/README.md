@@ -1,19 +1,19 @@
-# Tập 3 (chặng 3): Transaction, isolation level và MVCC trên PostgreSQL
+# Part 3 (stage 3): Transactions, isolation levels and MVCC on PostgreSQL
 
-Series: Tối ưu backend: database, cache và hàng đợi (`toi-uu-backend`). Tập này độc lập, không cần `order-api`.
-Hai bảng nhỏ để nhìn rõ từng dòng: `ton_kho` (còn đúng 1 cái bánh flan) và `don_hang`. Dữ liệu quán Mộc là minh họa.
+Series: Backend optimisation: database, cache and queues (`toi-uu-backend`). This part is self-contained and does not need `order-api`.
+Two small tables so every row is easy to see: `stock` (exactly 1 flan left) and `sold_orders`. The data of the Moc shop is illustrative.
 
-## Chạy
+## Run
 
 ```bash
-docker compose up -d        # PostgreSQL 17 ở cổng 5442, tự nạp db/*.sql lần đầu
-# đợi log có dòng "ready to accept connections" lần thứ hai
-docker logs moc-giaodich-db 2>&1 | grep -c "ready to accept connections"
-bash chay-tat-ca.sh         # chạy cả 01 → 07 (trên Git Bash Windows đặt MSYS_NO_PATHCONV=1 trước)
+docker compose up -d        # PostgreSQL 17 on port 5442, loads db/*.sql on first start
+# wait until the log shows "ready to accept connections" for the second time
+docker logs moc-transaction-db 2>&1 | grep -c "ready to accept connections"
+bash run-all.sh             # runs 01 → 07 (on Git Bash for Windows set MSYS_NO_PATHCONV=1 first)
 ```
 
-Kịch bản một phiên là `thu/NN-ten.sql` (01, 02). Kịch bản hai phiên là cặp `thu/NN-ten.a.sql` và `thu/NN-ten.b.sql` (03 đến 07):
-`chay-tat-ca.sh` chạy hai file song song, đặt nhãn `[A]`/`[B]` cho từng dòng output, và `pg_sleep` trong file canh thứ tự các bước.
-Muốn tự làm, mở hai cửa sổ `docker exec -it moc-giaodich-db psql -U moc -d moc` rồi gõ từng bước theo đúng thứ tự trong file.
-`thu/00-dat-lai.sql` đưa dữ liệu về lúc đầu và được chạy trước mỗi kịch bản. `ket-qua-mau.txt` là output của một lần chạy
-(mã transaction và ctid trong kịch bản 02 khác nhau mỗi lần). Dọn: `docker compose down -v`.
+A one-session scenario is `experiments/NN-name.sql` (01, 02). A two-session scenario is the pair `experiments/NN-name.a.sql` and `experiments/NN-name.b.sql` (03 to 07):
+`run-all.sh` runs the two files in parallel, labels every output line `[A]`/`[B]`, and `pg_sleep` in the files keeps the steps in order.
+To do it by hand, open two windows with `docker exec -it moc-transaction-db psql -U moc -d moc` and type the steps in the order of the file.
+`experiments/00-reset.sql` puts the data back to the start and runs before every scenario. `sample-output.txt` is the output of one run
+(the transaction ids and ctid values in scenario 02 differ every time). Clean up: `docker compose down -v`.
