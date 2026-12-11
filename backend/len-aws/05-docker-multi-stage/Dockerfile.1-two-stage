@@ -1,4 +1,4 @@
-# Bước 1: hai giai đoạn. Giai đoạn "build" có Maven và JDK để dựng jar; giai đoạn chạy chỉ có JRE và cái jar.
+# Step 1: two stages. The "build" stage has Maven and the JDK to build the jar; the run stage has only the JRE and the jar.
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY . .

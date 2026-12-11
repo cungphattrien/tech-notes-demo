@@ -1,12 +1,12 @@
-# Bước 3: tách jar thành các lớp (thư viện, loader, code của bạn) bằng chế độ "tools" của Spring Boot,
-# và chạy bằng người dùng thường thay vì root.
+# Step 3: split the jar into layers (libraries, loader, your code) with the "tools" mode of Spring Boot,
+# and run as a normal user instead of root.
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY pom.xml .
 RUN mvn -q dependency:go-offline
 COPY src src
 RUN mvn -q package -DskipTests
-# Đổi tên jar thành application.jar trước khi giải nén: các lớp sau đó cũng mang tên này, và ENTRYPOINT chạy đúng tên đó
+# Rename the jar to application.jar before extracting: the layers then carry this name too, and ENTRYPOINT runs exactly this name
 RUN cp target/order-api-0.0.1-SNAPSHOT.jar application.jar \
  && java -Djarmode=tools -jar application.jar extract --layers --destination /app/extracted
 

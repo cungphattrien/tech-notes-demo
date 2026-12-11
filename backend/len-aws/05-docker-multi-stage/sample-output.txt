@@ -1,32 +1,32 @@
 
-################ 1. Image nền: JDK và JRE
+################ 1. Base images: JDK and JRE
 $ docker images eclipse-temurin
 IMAGE                    ID             DISK USAGE   CONTENT SIZE   EXTRA
 eclipse-temurin:25-jdk   ce2ef9d2d67a        616MB          162MB        
-eclipse-temurin:25-jre   9d77fb5aea60        480MB          122MB        
-[mã thoát 0]
+eclipse-temurin:25-jre   daac5882d913        480MB          122MB        
+[exit code 0]
 
 
-################ 2. Build jar để xem các lớp mà Spring Boot tách được (Maven trong container)
+################ 2. Build the jar to see the layers that Spring Boot can split (Maven in a container)
 $ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/05-docker-multi-stage":/app -v moc-m2-demo:/root/.m2 -w /app maven:3.9-eclipse-temurin-25 mvn -q package -DskipTests
--> mất 38.7 giây
+-> took 39.1 seconds
 
 $ docker run --rm -v "C:/Users/NCpc/Desktop/conghv3/web/codex-practise/tech-notes-demo/backend/len-aws/05-docker-multi-stage/target":/t eclipse-temurin:25-jre java -Djarmode=tools -jar /t/order-api-0.0.1-SNAPSHOT.jar list-layers
 dependencies
 spring-boot-loader
 snapshot-dependencies
 application
-[mã thoát 0]
+[exit code 0]
 
 
-################ 3. Dockerfile.1-hai-giai-doan: build lần đầu rồi sửa một dòng code và build lại
-$ docker build -f Dockerfile.1-hai-giai-doan -t order-api:hai-giai-doan .
--> mất 46.3 giây
+################ 3. Dockerfile.1-two-stage: build for the first time, then change one line of code and build again
+$ docker build -f Dockerfile.1-two-stage -t order-api:two-stage .
+-> took 43.0 seconds
 
-$ docker build -f Dockerfile.1-hai-giai-doan -t order-api:hai-giai-doan .
--> mất 41.1 giây
+$ docker build -f Dockerfile.1-two-stage -t order-api:two-stage .
+-> took 44.4 seconds
 
-$ docker history --format 'table {{.Size}}	{{.CreatedBy}}' order-api:hai-giai-doan | head -n 7
+$ docker history --format 'table {{.Size}}	{{.CreatedBy}}' order-api:two-stage | head -n 7
 SIZE      CREATED BY
 0B        ENTRYPOINT ["java" "-jar" "app.jar"]
 0B        EXPOSE [8080/tcp]
@@ -34,17 +34,17 @@ SIZE      CREATED BY
 8.19kB    WORKDIR /app
 0B        ENTRYPOINT ["/__cacert_entrypoint.sh"]
 12.3kB    COPY --chmod=755 entrypoint.sh /__cacert_ent…
-[mã thoát 0]
+[exit code 0]
 
 
-################ 3. Dockerfile.2-cache-thu-vien: build lần đầu rồi sửa một dòng code và build lại
-$ docker build -f Dockerfile.2-cache-thu-vien -t order-api:cache-thu-vien .
--> mất 79.5 giây
+################ 3. Dockerfile.2-cache-libraries: build for the first time, then change one line of code and build again
+$ docker build -f Dockerfile.2-cache-libraries -t order-api:cache-libraries .
+-> took 90.7 seconds
 
-$ docker build -f Dockerfile.2-cache-thu-vien -t order-api:cache-thu-vien .
--> mất 6.0 giây
+$ docker build -f Dockerfile.2-cache-libraries -t order-api:cache-libraries .
+-> took 6.1 seconds
 
-$ docker history --format 'table {{.Size}}	{{.CreatedBy}}' order-api:cache-thu-vien | head -n 7
+$ docker history --format 'table {{.Size}}	{{.CreatedBy}}' order-api:cache-libraries | head -n 7
 SIZE      CREATED BY
 0B        ENTRYPOINT ["java" "-jar" "app.jar"]
 0B        EXPOSE [8080/tcp]
@@ -52,15 +52,15 @@ SIZE      CREATED BY
 8.19kB    WORKDIR /app
 0B        ENTRYPOINT ["/__cacert_entrypoint.sh"]
 12.3kB    COPY --chmod=755 entrypoint.sh /__cacert_ent…
-[mã thoát 0]
+[exit code 0]
 
 
-################ 3. Dockerfile.3-layered-jar: build lần đầu rồi sửa một dòng code và build lại
+################ 3. Dockerfile.3-layered-jar: build for the first time, then change one line of code and build again
 $ docker build -f Dockerfile.3-layered-jar -t order-api:layered .
--> mất 82.1 giây
+-> took 96.4 seconds
 
 $ docker build -f Dockerfile.3-layered-jar -t order-api:layered .
--> mất 6.5 giây
+-> took 6.3 seconds
 
 $ docker history --format 'table {{.Size}}	{{.CreatedBy}}' order-api:layered | head -n 7
 SIZE      CREATED BY
@@ -70,16 +70,16 @@ SIZE      CREATED BY
 4.1kB     COPY --chown=moc:moc /app/extracted/snapshot…
 4.1kB     COPY --chown=moc:moc /app/extracted/spring-b…
 19.8MB    COPY --chown=moc:moc /app/extracted/dependen…
-[mã thoát 0]
+[exit code 0]
 
 
-################ 4. Dung lượng ba image, và các lớp của image layered (lớp của mình nằm trên cùng)
+################ 4. The size of the three images, and the layers of the layered image (your own layer is on top)
 $ docker images order-api --filter reference='order-api:*-*' --filter reference='order-api:layered'
-IMAGE                      ID             DISK USAGE   CONTENT SIZE   EXTRA
-order-api:cache-thu-vien   dfd418a6b008        513MB          136MB        
-order-api:hai-giai-doan    5b2d94d03ab9        513MB          136MB        
-order-api:layered          6190b7e9ae76        513MB          135MB        
-[mã thoát 0]
+IMAGE                       ID             DISK USAGE   CONTENT SIZE   EXTRA
+order-api:cache-libraries   edf11b8879d9        513MB          136MB        
+order-api:layered           2570677a3a53        513MB          135MB        
+order-api:two-stage         a2aa01d58653        513MB          136MB        
+[exit code 0]
 
 $ docker history --format 'table {{.Size}}\t{{.CreatedBy}}' order-api:layered | head -n 9
 SIZE      CREATED BY
@@ -91,27 +91,27 @@ SIZE      CREATED BY
 19.8MB    COPY --chown=moc:moc /app/extracted/dependen…
 8.19kB    WORKDIR /app
 0B        USER moc
-[mã thoát 0]
+[exit code 0]
 
 
-################ 5. Chạy image layered
+################ 5. Run the layered image
 $ docker run -d --name order-api -p 8081:8080 order-api:layered
-f5e1e7a3f75c242c7b89fb696c92bae3625baf882afd54d2ec3c7d6ea55414fa
-[mã thoát 0]
+684d5561c6621ecd79eaec530b352326c51e683c80bbe601ed521c01056361c9
+[exit code 0]
 
 $ curl -s http://localhost:8081/health
-ok[mã thoát 0]
+ok[exit code 0]
 
 $ docker exec order-api id -un
 moc
-[mã thoát 0]
+[exit code 0]
 
 $ docker logs order-api 2>&1 | tail -n 2
-2026-12-02T09:01:00.074Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-12-02T09:01:00.075Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
-[mã thoát 0]
+2026-12-11T11:15:47.374Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-11T11:15:47.375Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[exit code 0]
 
 $ docker stop order-api
 order-api
-[mã thoát 0]
+[exit code 0]
 

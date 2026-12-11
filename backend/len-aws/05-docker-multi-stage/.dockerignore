@@ -1,6 +1,6 @@
 target
 .git
 *.md
-ket-qua-mau.txt
-chay-demo.sh
+sample-output.txt
+run-demo.sh
 Dockerfile.*

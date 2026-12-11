@@ -1,4 +1,4 @@
-# Bước 2: chép pom.xml và tải thư viện TRƯỚC khi chép code, để lớp thư viện được cache khi chỉ code đổi.
+# Step 2: copy pom.xml and download the libraries BEFORE copying the code, so the libraries layer is cached when only the code changes.
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY pom.xml .
