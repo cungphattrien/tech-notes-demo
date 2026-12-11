@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "moc",
+      "credentials": [{ "accessKey": "khoa-thu", "secretKey": "bi-mat-thu-chi-dung-o-day" }],
+      "actions": ["Admin", "Read", "Write", "List"]
+    }
+  ]
+}

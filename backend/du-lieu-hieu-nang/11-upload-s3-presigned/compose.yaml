@@ -1,0 +1,31 @@
+# Kho file tương thích S3 (SeaweedFS) và ứng dụng Spring Boot. Không phải AWS S3 thật. Chỉ cần Docker.
+services:
+  kho:
+    image: chrislusf/seaweedfs:latest
+    container_name: moc-kho-s3
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/s3.json", "-s3.port=8333", "-master.volumeSizeLimitMB=64"]
+    volumes:
+      - ./s3-seaweed.json:/etc/s3.json:ro
+    ports:
+      - "8333:8333"          # cổng S3; URL ký sẵn trỏ vào đây
+
+  app:
+    image: maven:3.9-eclipse-temurin-25
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      S3_ENDPOINT: http://kho:8333            # địa chỉ ứng dụng dùng, trong mạng Docker
+      S3_PUBLIC_ENDPOINT: http://localhost:8333   # địa chỉ khách dùng, đi vào URL ký sẵn
+      S3_ACCESS_KEY: khoa-thu
+      S3_SECRET_KEY: bi-mat-thu-chi-dung-o-day
+      S3_BUCKET: moc-anh-mon
+    ports:
+      - "8084:8080"
+    depends_on:
+      - kho
+    command: ["mvn", "-q", "spring-boot:run"]
+
+volumes:
+  m2:
