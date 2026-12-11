@@ -1,0 +1,137 @@
+################ ip
+$ ip -4 addr show eth0 | grep inet
+    inet 172.30.0.3/16 brd 172.30.255.255 scope global eth0
+[exit code 0]
+
+$ ip route
+default via 172.30.0.1 dev eth0 
+172.30.0.0/16 dev eth0 proto kernel scope link src 172.30.0.3 
+[exit code 0]
+
+################ dns
+$ grep -v '^#' /etc/resolv.conf
+
+nameserver 127.0.0.11
+options ndots:0
+
+[exit code 0]
+
+$ getent hosts server
+172.30.0.2      server
+[exit code 0]
+
+$ dig server +noall +answer
+server.			600	IN	A	172.30.0.2
+[exit code 0]
+
+$ getent hosts wrong-server.invalid
+[exit code 2]
+
+$ curl -sS --connect-timeout 3 http://wrong-server.invalid:8080/health
+curl: (6) Could not resolve host: wrong-server.invalid
+[exit code 6]
+
+$ dig example.com +noall +answer
+example.com.		159	IN	A	104.20.23.154
+example.com.		159	IN	A	172.66.147.243
+[exit code 0]
+
+################ tcp
+$ curl -sv --connect-timeout 3 http://server:8080/health 2>&1 | grep -E '^(\*   Trying|\* Connected|> GET|< HTTP|ok)'
+*   Trying 172.30.0.2:8080...
+> GET /health HTTP/1.1
+< HTTP/1.1 200 OK
+ok
+[exit code 0]
+
+$ nc -zv -w 3 server 8080
+Connection to server (172.30.0.2) 8080 port [tcp/http-alt] succeeded!
+[exit code 0]
+
+$ nc -zv -w 3 server 8082
+nc: connect to server (172.30.0.2) port 8082 (tcp) failed: Connection refused
+[exit code 1]
+
+$ nc -zv -w 3 server 8081
+nc: connect to server (172.30.0.2) port 8081 (tcp) timed out: Operation now in progress
+[exit code 1]
+
+$ curl -sS --connect-timeout 3 http://server:8082/health
+curl: (7) Failed to connect to server port 8082 after 0 ms: Could not connect to server
+[exit code 7]
+
+$ curl -sS --connect-timeout 3 http://server:8081/health
+curl: (28) Connection timed out after 3002 milliseconds
+[exit code 28]
+
+################ 3-step handshake (tcpdump on server, curl from client)
+172.30.0.3.41460 > 172.30.0.2.8080: Flags [S], length 0
+172.30.0.2.8080 > 172.30.0.3.41460: Flags [S.], length 0
+172.30.0.3.41460 > 172.30.0.2.8080: Flags [.], length 0
+172.30.0.3.41460 > 172.30.0.2.8080: Flags [P.], length 81: HTTP: GET /health HTTP/1.1
+172.30.0.2.8080 > 172.30.0.3.41460: Flags [.], length 0
+172.30.0.2.8080 > 172.30.0.3.41460: Flags [P.], length 77: HTTP: HTTP/1.1 200 OK
+172.30.0.3.41460 > 172.30.0.2.8080: Flags [.], length 0
+172.30.0.3.41460 > 172.30.0.2.8080: Flags [F.], length 0
+172.30.0.2.8080 > 172.30.0.3.41460: Flags [F.], length 0
+172.30.0.3.41460 > 172.30.0.2.8080: Flags [.], length 0
+
+################ steps
+$ curl -s -o /dev/null -w 'dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}\n' http://server:8080/health
+dns 0.000571  tcp 0.000709  tls 0.000000
+[exit code 0]
+
+$ curl -s -o /dev/null -w 'dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}\n' --cacert /certs/ca.crt https://server:8443/health
+dns 0.000513  tcp 0.000631  tls 0.004092
+[exit code 0]
+
+################ tls
+$ curl -sS https://server:8443/health
+curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+[exit code 60]
+
+$ curl -sS -w '\n' --cacert /certs/ca.crt https://server:8443/health
+ok
+[exit code 0]
+
+$ curl -sv --cacert /certs/ca.crt https://server:8443/health 2>&1 | grep -E 'SSL connection|subject:|issuer:|SSL certificate verify|< HTTP|^ok'
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / secp256r1 / id-ecPublicKey
+*   subject: CN=server
+*   issuer: CN=Moc Demo CA
+< HTTP/1.1 200 OK
+ok
+[exit code 0]
+
+$ curl -sS --cacert /certs/ca.crt https://172.30.0.2:8443/health
+curl: (60) SSL: no alternative certificate subject name matches target ipv4 address '172.30.0.2'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+[exit code 60]
+
+$ curl -sSk -w '\n' https://172.30.0.2:8443/health
+ok
+[exit code 0]
+
+$ openssl x509 -in /certs/server.crt -noout -subject -issuer -dates -ext subjectAltName
+subject=CN=server
+issuer=CN=Moc Demo CA
+notBefore=Dec 11 11:01:22 2026 GMT
+notAfter=Jan 10 11:01:22 2027 GMT
+X509v3 Subject Alternative Name: 
+    DNS:server
+[exit code 0]
+
+$ openssl s_client -connect server:8443 -servername server -CAfile /certs/ca.crt </dev/null 2>&1 | grep -E 'New, |Verification|Verify return'
+Verification: OK
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: 0 (ok)
+[exit code 0]
+

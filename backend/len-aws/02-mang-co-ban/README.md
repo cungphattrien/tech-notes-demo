@@ -1,21 +1,21 @@
-# Tập 2 (chặng 4): Mạng cơ bản cho backend, TCP/IP, DNS và HTTPS/TLS
+# Part 2 (stage 4): Network basics for backend, TCP/IP, DNS and HTTPS/TLS
 
-Series: Deploy Spring Boot lên AWS bằng CI/CD (`deploy-spring-boot-aws`). Tập này độc lập, không cần `order-api`.
-Hai container trong cùng một mạng Docker: `may-chu` (chạy `MayChuMoc.java`, bản tối thiểu chỉ có `/health`, ở cổng 8080 và 8081, lớp TLS bằng `socat` ở cổng 8443,
-`iptables` chặn cổng 8081, cổng 8082 không ai lắng nghe) và `khach` (chỉ để gõ lệnh). Chứng chỉ do một CA riêng của demo cấp
-(`Moc Demo CA`), tạo lúc `may-chu` khởi động và lưu trong volume `certs`; không có khóa hay chứng chỉ nào nằm trong repo.
-Dữ liệu quán Mộc là minh họa; địa chỉ IP (192.168.0.x) do Docker cấp nên có thể khác trên máy bạn.
+Series: Deploy Spring Boot to AWS with CI/CD (`deploy-spring-boot-aws`). This part is independent and does not need `order-api`.
+Two containers in the same Docker network: `server` (runs `MocServer.java`, a minimal version with only `/health`, on ports 8080 and 8081, a TLS layer made with `socat` on port 8443,
+`iptables` blocks port 8081, nobody listens on port 8082) and `client` (only to type commands). The certificates are issued by the demo's own CA
+(`Moc Demo CA`), created when `server` starts and stored in the volume `certs`; no key or certificate is in the repo.
+The data of the Moc shop is illustrative; the IP addresses (for example 172.30.0.x, or 192.168.0.x) are given by Docker, so they can differ on your machine.
 
-## Chạy
+## Run
 
 ```bash
-docker compose up -d --build       # dựng image (Ubuntu 26.04 + JDK 25 + công cụ mạng) và bật hai máy
-# đợi vài giây đến khi `docker logs moc-may-chu` có dòng "Máy chủ Mộc chạy ở cổng 8081"
-bash chay-demo.sh                  # chạy cả kịch bản: ip, dns, tcp, bắt tay 3 bước, thời gian từng bước, tls
-docker compose exec khach bash     # hoặc vào máy khách tự gõ lệnh theo bài
+docker compose up -d --build       # builds the image (Ubuntu 26.04 + JDK 25 + network tools) and starts the two machines
+# wait a few seconds until `docker logs moc-server` has the line "Moc server running on port 8081"
+bash run-demo.sh                   # runs the whole script: ip, dns, tcp, 3-step handshake, time of each step, tls
+docker compose exec client bash    # or enter the client machine and type the commands of the post yourself
 ```
 
-`chay-demo.sh` chạy trên máy bạn và gọi `docker compose exec`; các lệnh của khách nằm ở `kich-ban/khach.sh`, phần tường lửa và chứng chỉ ở
-`kich-ban/may-chu.sh`. `ket-qua-mau.txt` là output của một lần chạy (cổng nguồn trong phần tcpdump, thời hạn chứng chỉ và TTL của
-`dig example.com` khác nhau mỗi lần; lệnh `dig example.com` cần máy bạn có mạng ra ngoài).
-Dọn: `docker compose down -v`.
+`run-demo.sh` runs on your machine and calls `docker compose exec`; the commands of the client are in `scripts/client.sh`, the firewall and certificates in
+`scripts/server.sh`. `sample-output.txt` is the output of one run (the source port in the tcpdump part, the certificate dates and the TTL of
+`dig example.com` differ on every run; the command `dig example.com` needs your machine to have internet access).
+Clean up: `docker compose down -v`.
