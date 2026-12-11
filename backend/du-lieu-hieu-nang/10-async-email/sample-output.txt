@@ -1,0 +1,17 @@
+=== 1. Send the email inside the request (the email server is slow, 2 seconds) ===
+sync: HTTP 200, the customer waits 2.622254 seconds
+
+=== 2. Put the job in the queue and answer right away ===
+async: HTTP 202, the customer waits 0.028940 seconds
+mails in Mailpit after 4 seconds: 2 (1 mail from the sync way, 1 mail from the queue)
+
+=== 3. The email fails the first two times, then works (retry): the retry saves it ===
+HTTP 202, the customer waits 0.009525 seconds
+mails in Mailpit: 3; queue email.send.dead: 0
+
+=== 4. The email always fails (fail): after 3 attempts it goes to the dead queue ===
+HTTP 202, the customer waits 0.011006 seconds
+queue email.send: 0; queue email.send.dead: 1; mails in Mailpit: 3
+
+=== 5. Look at the message in the dead queue (ack_requeue_true: the message stays after we look at it) ===
+content: fail@moc.vn;milk-tea | original queue: email.send | reason: rejected

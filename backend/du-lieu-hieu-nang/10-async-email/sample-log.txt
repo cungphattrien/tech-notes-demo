@@ -1,0 +1,12 @@
+app-1  | 10:03:56.887 Starting EmailApplication using Java 25.0.4.1 with PID 112 (/app/target/classes started by root in /app)
+app-1  | 10:03:56.892 No active profile set, falling back to 1 default profile: "default"
+app-1  | 10:04:01.194 Started EmailApplication in 5.474 seconds (process running for 6.073)
+app-1  | 10:04:09.460 email sent to an@moc.vn (attempt 1)
+app-1  | 10:04:11.766 email sent to binh@moc.vn (attempt 1)
+app-1  | 10:04:15.905 send failed, attempt 1 for retry@moc.vn
+app-1  | 10:04:18.409 send failed, attempt 2 for retry@moc.vn
+app-1  | 10:04:21.416 email sent to retry@moc.vn (attempt 3)
+app-1  | 10:04:28.996 send failed, attempt 1 for fail@moc.vn
+app-1  | 10:04:31.497 send failed, attempt 2 for fail@moc.vn
+app-1  | 10:04:34.498 send failed, attempt 3 for fail@moc.vn
+app-1  | 10:04:34.501 Retries exhausted for message (Body:'fail@moc.vn;milk-tea' MessageProperties [headers={}, contentType=text/plain, contentEncoding=UTF-8, contentLength=0, receivedDeliveryMode=PER

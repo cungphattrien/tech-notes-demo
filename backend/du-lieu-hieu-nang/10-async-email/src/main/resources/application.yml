@@ -1,0 +1,18 @@
+spring:
+  main:
+    banner-mode: off
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          enabled: true          # retry inside the consumer when the processing throws
+          max-retries: 2         # retry at most 2 times after the first attempt: 3 attempts in total
+          initial-interval: 500ms
+          multiplier: 2
+        default-requeue-rejected: false   # when the attempts run out do not put it back in the queue, send it to the dead letter queue
+logging:
+  level:
+    root: WARN
+    com.moc: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %msg%n"

@@ -1,11 +1,11 @@
-# RabbitMQ, Mailpit (máy chủ SMTP giả, có giao diện xem thư) và ứng dụng Spring Boot. Chỉ cần Docker.
+# RabbitMQ, Mailpit (a fake SMTP server with a UI to read the mails) and the Spring Boot application. Only Docker is needed.
 services:
   rabbitmq:
     image: rabbitmq:4.4.1-management
     container_name: moc-email-rabbit
     ports:
       - "5674:5672"
-      - "15674:15672"     # giao diện quản trị http://localhost:15674 (guest / guest)
+      - "15674:15672"     # management UI http://localhost:15674 (guest / guest)
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -16,7 +16,7 @@ services:
     image: axllent/mailpit:latest
     container_name: moc-email-mailpit
     ports:
-      - "8026:8025"       # giao diện và API http://localhost:8026
+      - "8026:8025"       # UI and API http://localhost:8026
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 3s
