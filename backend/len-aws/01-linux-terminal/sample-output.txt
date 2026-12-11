@@ -1,0 +1,183 @@
+=== 1. Where am I, what is around here ===
+
+$ whoami
+moc
+
+$ pwd
+/home/moc
+
+$ ls -la moc-app
+total 12
+drwxr-xr-x 2 moc moc 4096 Dec 11 10:58 .
+drwxr-x--- 1 moc moc 4096 Dec 11 10:59 ..
+-rwxr-xr-x 1 moc moc 2383 Dec 11 10:58 MocServer.java
+
+$ cd moc-app && pwd && cd ..
+/home/moc/moc-app
+
+=== 2. Run the application in the background, write the log to a file ===
+
+$ mkdir -p logs
+
+$ java moc-app/MocServer.java > logs/app.log 2>&1 &
+
+$ cat logs/app.log
+10:59:10 INFO Moc server running on port 8080, PID 10
+
+$ curl -s localhost:8080/health
+ok
+
+=== 3. Read the log ===
+
+$ wc -l logs/app.log
+30 logs/app.log
+
+$ head -n 3 logs/app.log
+10:59:10 INFO Moc server running on port 8080, PID 10
+10:59:14 INFO GET /orders/1 -> 200
+10:59:14 INFO GET /orders/2 -> 200
+
+$ tail -n 3 logs/app.log
+10:59:14 WARN GET /orders/99 -> 404 no such order
+10:59:14 INFO GET /orders/7 -> 200
+10:59:14 INFO GET /orders/7 -> 200
+
+$ grep ERROR logs/app.log
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+
+$ grep -c ERROR logs/app.log
+4
+
+$ grep -n WARN logs/app.log
+22:10:59:14 WARN GET /orders/21 -> 404 no such order
+23:10:59:14 WARN GET /orders/22 -> 404 no such order
+24:10:59:14 WARN GET /orders/23 -> 404 no such order
+28:10:59:14 WARN GET /orders/99 -> 404 no such order
+
+$ grep -v INFO logs/app.log
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 WARN GET /orders/21 -> 404 no such order
+10:59:14 WARN GET /orders/22 -> 404 no such order
+10:59:14 WARN GET /orders/23 -> 404 no such order
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:14 WARN GET /orders/99 -> 404 no such order
+
+$ awk '{print $2}' logs/app.log | sort | uniq -c | sort -rn
+     22 INFO
+      4 WARN
+      4 ERROR
+
+$ grep 'GET /orders/' logs/app.log | awk '{print $4}' | sort | uniq -c | sort -rn | head -n 3
+      4 /orders/13
+      3 /orders/7
+      1 /orders/99
+
+=== 3b. Watch the log live ===
+
+$ timeout 4 tail -n 0 -f logs/app.log
+10:59:15 ERROR GET /orders/13 -> 500 Could not read order 13
+10:59:16 INFO GET /orders/5 -> 200
+(tail -f runs until timeout cuts it after 4 seconds; in real life you press Ctrl+C)
+
+=== 4. Processes and ports ===
+
+$ ps aux | grep [M]ocServer
+moc           10 18.3  0.8 7174136 131852 ?      Sl   10:59   0:01 java moc-app/MocServer.java
+
+$ ss -tlnp | grep 8080
+LISTEN 0      50                 *:8080            *:*    users:(("java",pid=10,fd=5))
+
+$ java moc-app/MocServer.java 2>&1 | head -n 4
+Exception in thread "main" java.net.BindException: Address already in use
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:522)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:335)
+
+$ PORT=8081 java moc-app/MocServer.java > logs/app2.log 2>&1 &
+
+$ ss -tln | grep -E "8080|8081"
+LISTEN 0      50                 *:8080            *:*   
+LISTEN 0      50                 *:8081            *:*   
+
+$ ps -eo pid,etime,args | grep [M]ocServer
+     10       00:12 java moc-app/MocServer.java
+    171       00:04 java moc-app/MocServer.java
+
+=== 5. Permissions ===
+
+$ ls -l deploy.sh
+-rw-r--r-- 1 moc moc 32 Dec 11 10:59 deploy.sh
+
+$ ./deploy.sh
+/home/moc/run-demo.sh: line 5: ./deploy.sh: Permission denied
+
+$ chmod +x deploy.sh
+
+$ ls -l deploy.sh
+-rwxr-xr-x 1 moc moc 32 Dec 11 10:59 deploy.sh
+
+$ ./deploy.sh
+deploying...
+
+$ echo "secret-key" > key.pem && chmod 600 key.pem && ls -l key.pem
+-rw------- 1 moc moc 11 Dec 11 10:59 key.pem
+
+$ ls /root
+ls: cannot open directory '/root': Permission denied
+
+$ ls -l /etc/shadow; cat /etc/shadow
+-rw-r----- 1 root shadow 527 Dec 11 10:59 /etc/shadow
+cat: /etc/shadow: Permission denied
+
+=== 6. Stop the processes ===
+PID of port 8080: 10, PID of port 8081: 171
+
+$ kill 10
+
+$ tail -n 3 logs/app.log
+10:59:16 INFO GET /orders/5 -> 200
+10:59:23 INFO Received the stop signal, closing connections...
+10:59:23 INFO Closed gracefully
+
+$ kill -9 171
+/home/moc/run-demo.sh: line 71:   171 Killed                     PORT=8081 java moc-app/MocServer.java > logs/app2.log 2>&1
+
+$ tail -n 2 logs/app2.log
+10:59:19 INFO Moc server running on port 8081, PID 171
+
+$ ps aux | grep [M]ocServer; echo "remaining: $(pgrep -fc MocServer)"
+remaining: 0
+
+=== 7. Exit codes and chaining commands ===
+
+$ grep -q ERROR logs/app.log; echo "has ERROR: exit code $?"
+has ERROR: exit code 0
+
+$ grep -q FATAL logs/app.log; echo "has FATAL: exit code $?"
+has FATAL: exit code 1
+
+$ grep -q FATAL logs/app.log && echo "alarm" || echo "no FATAL"
+no FATAL
+
+=== 8. Find files and disk usage ===
+
+$ find ~ -name "*.log"
+/home/moc/logs/app2.log
+/home/moc/logs/app.log
+
+$ du -sh logs moc-app
+12K	logs
+8.0K	moc-app
+
+$ df -h / | tail -n 1
+overlay        1007G   14G  943G   2% /
+
+$ echo $PORT; export PORT=8082; echo $PORT; env | grep ^PORT
+
+8082
+PORT=8082

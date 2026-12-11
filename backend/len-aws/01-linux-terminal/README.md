@@ -1,16 +1,16 @@
-# Tập 1 (chặng 4): Linux và terminal cơ bản cho người làm backend
+# Part 1 (stage 4): Linux and terminal basics for backend developers
 
-Series: Deploy Spring Boot lên AWS bằng CI/CD (`deploy-spring-boot-aws`). Tập này độc lập, không cần `order-api`.
-`ung-dung/MayChuMoc.java` là máy chủ HTTP nhỏ (chỉ dùng JDK) đóng vai `order-api` để thử lệnh Linux: `/health`, `/don/{id}`
-(đơn 13 cố ý lỗi), đọc cổng từ biến `PORT`, in log khi nhận tín hiệu tắt. Dữ liệu quán Mộc là minh họa.
+Series: Deploy Spring Boot to AWS with CI/CD (`deploy-spring-boot-aws`). This part is independent and does not need `order-api`.
+`app/MocServer.java` is a small HTTP server (JDK only) standing in for `order-api` so you can try Linux commands: `/health`, `/orders/{id}`
+(order 13 fails on purpose), the port is read from the variable `PORT`, and it logs when it receives the stop signal. The data of the Moc shop is illustrative.
 
-## Chạy
+## Run
 
 ```bash
-docker build -t moc-linux .                 # Ubuntu 26.04 + JDK 25 (Temurin 25.0.5), người dùng thường tên moc
-docker run --rm -it moc-linux               # vào shell, tự gõ lệnh theo bài
-# hoặc chạy cả kịch bản và xem kết quả (trên Git Bash Windows thêm MSYS_NO_PATHCONV=1 và dùng đường dẫn Windows cho -v):
-docker run --rm -v "$PWD/chay-demo.sh:/home/moc/chay-demo.sh:ro" moc-linux bash /home/moc/chay-demo.sh
+docker build -t moc-linux .                 # Ubuntu 26.04 + JDK 25 (Temurin 25.0.5), a normal user called moc
+docker run --rm -it moc-linux               # opens a shell, type the commands of the post yourself
+# or run the whole script and see the result (on Git Bash for Windows add MSYS_NO_PATHCONV=1 and use a Windows path for -v):
+docker run --rm -v "$PWD/run-demo.sh:/home/moc/run-demo.sh:ro" moc-linux bash /home/moc/run-demo.sh
 ```
 
-`ket-qua-mau.txt` là output của một lần chạy `chay-demo.sh` (giờ trong log khác nhau mỗi lần chạy, PID có thể khác).
+`sample-output.txt` is the output of one run of `run-demo.sh` (the times in the log differ on every run, the PIDs can differ).

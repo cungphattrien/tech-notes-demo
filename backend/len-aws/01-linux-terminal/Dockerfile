@@ -1,4 +1,4 @@
-# Một "máy chủ Linux" dùng một lần để thử lệnh: Ubuntu + JDK 25, chạy bằng người dùng thường (không phải root)
+# A throwaway "Linux server" to try commands: Ubuntu + JDK 25, run by a normal user (not root)
 FROM eclipse-temurin:25-jdk
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl iproute2 less \
@@ -6,5 +6,5 @@ RUN apt-get update \
  && useradd --create-home --shell /bin/bash moc
 USER moc
 WORKDIR /home/moc
-COPY --chown=moc:moc ung-dung/ moc-app/
+COPY --chown=moc:moc app/ moc-app/
 CMD ["bash"]
