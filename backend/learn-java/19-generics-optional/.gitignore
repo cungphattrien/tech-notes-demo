@@ -1,0 +1,11 @@
+# Maven build output: can be regenerated with mvn package
+target/
+
+# IDE settings that belong to each machine
+.idea/
+*.iml
+.vscode/
+
+# Operating system junk files
+.DS_Store
+Thumbs.db

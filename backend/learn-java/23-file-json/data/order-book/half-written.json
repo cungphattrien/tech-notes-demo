@@ -1,0 +1,27 @@
+[ {
+  "customer" : "Lan",
+  "status" : "NEW",
+  "deliveryAddress" : null,
+  "phone" : null,
+  "note" : null,
+  "lines" : [ {
+    "code" : "MON-3",
+    "name" : "Trà đào",
+    "quantity" : 2,
+    "unitPrice" : 45000,
+    "discountable" : true
+  } ]
+}, {
+  "customer" : "Hùng",
+  "status" : "NEW",
+  "deliveryAddress" : null,
+  "phone" : null,
+  "note" : null,
+  "lines" : [ {
+    "code" : "MON-1",
+    "name" : "Cà phê sữa",
+    "quantity" : 1,
+    "unitPrice" : 35000,
+    "discountable" : true
+  } ]
+} ]

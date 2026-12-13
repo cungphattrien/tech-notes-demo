@@ -1,0 +1,28 @@
+diff --git a/src/main/java/vn/moc/orders/OrderCalculator.java b/src/main/java/vn/moc/orders/OrderCalculator.java
+index ebd02f7..b6ab2b5 100644
+--- a/src/main/java/vn/moc/orders/OrderCalculator.java
++++ b/src/main/java/vn/moc/orders/OrderCalculator.java
+@@ -19,6 +19,9 @@ public class OrderCalculator {
+ 
+     // An order of 100,000 dong or more gets a 10% discount, calculated on the whole order total.
+     public static long calculateDiscount(long totalAmount) {
++        if (totalAmount < 0) {
++            throw new IllegalArgumentException("Total must not be negative: " + totalAmount);
++        }
+         if (totalAmount >= DISCOUNT_THRESHOLD) {
+             return totalAmount * DISCOUNT_PERCENT / 100;
+         }
+diff --git a/src/test/java/vn/moc/orders/OrderCalculatorTest.java b/src/test/java/vn/moc/orders/OrderCalculatorTest.java
+index 6ea5a4b..3567216 100644
+--- a/src/test/java/vn/moc/orders/OrderCalculatorTest.java
++++ b/src/test/java/vn/moc/orders/OrderCalculatorTest.java
+@@ -54,4 +54,9 @@ class OrderCalculatorTest {
+ 
+         assertEquals("There are 2 quantities but 1 unit prices", error.getMessage());
+     }
++
++    @Test
++    void negativeTotalThrows() {
++        assertThrows(IllegalArgumentException.class, () -> OrderCalculator.calculateDiscount(-5_000));
++    }
+ }

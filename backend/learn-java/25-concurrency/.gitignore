@@ -1,0 +1,16 @@
+# Maven build output: can be regenerated with mvn package
+target/
+
+# IDE settings that belong to each machine
+.idea/
+*.iml
+.vscode/
+
+# Operating system junk files
+.DS_Store
+Thumbs.db
+
+# Files the experiment programs generate when they run
+du-lieu/so-don/
+du-lieu/may-cu.txt
+du-lieu/tu-excel.txt

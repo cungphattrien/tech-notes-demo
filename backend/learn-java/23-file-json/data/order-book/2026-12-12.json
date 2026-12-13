@@ -1,0 +1,46 @@
+[ {
+  "customer" : "Lan",
+  "status" : "PAID",
+  "deliveryAddress" : null,
+  "phone" : null,
+  "note" : null,
+  "lines" : [ {
+    "code" : "MON-3",
+    "name" : "Trà đào (đá)",
+    "quantity" : 2,
+    "unitPrice" : 48000,
+    "discountable" : true
+  }, {
+    "code" : "MON-4",
+    "name" : "Bánh mì que",
+    "quantity" : 1,
+    "unitPrice" : 15000,
+    "discountable" : true
+  } ]
+}, {
+  "customer" : "Hùng",
+  "status" : "NEW",
+  "deliveryAddress" : "12 Lý Thường Kiệt, Quận 10",
+  "phone" : "0901234567",
+  "note" : "Ít đá; gọi trước khi tới",
+  "lines" : [ {
+    "code" : "MON-1",
+    "name" : "Cà phê sữa",
+    "quantity" : 1,
+    "unitPrice" : 35000,
+    "discountable" : true
+  } ]
+}, {
+  "customer" : "Mai",
+  "status" : "CANCELLED",
+  "deliveryAddress" : null,
+  "phone" : null,
+  "note" : null,
+  "lines" : [ {
+    "code" : "MON-2",
+    "name" : "Bạc xỉu",
+    "quantity" : 1,
+    "unitPrice" : 39000,
+    "discountable" : true
+  } ]
+} ]

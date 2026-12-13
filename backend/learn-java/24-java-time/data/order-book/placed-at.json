@@ -1,0 +1,15 @@
+[ {
+  "customer" : "Hùng",
+  "status" : "NEW",
+  "deliveryAddress" : null,
+  "phone" : null,
+  "note" : null,
+  "lines" : [ {
+    "code" : "MON-3",
+    "name" : "Trà đào",
+    "quantity" : 2,
+    "unitPrice" : 45000,
+    "discountable" : true
+  } ],
+  "placedAt" : "2026-12-14T07:05:00Z"
+} ]
