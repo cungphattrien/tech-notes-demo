@@ -1,12 +1,12 @@
-// Sơ đồ trang (sitemap) dạng XML: mỗi trang một <url>, kèm bản ngôn ngữ khác (hreflang) và ngày sửa lần cuối.
-export type MucSitemap = { url: string; lastModified?: string; languages?: Record<string, string> };
+// A sitemap in XML: one <url> per page, with the other language versions (hreflang) and the last modified date.
+export type SitemapEntry = { url: string; lastModified?: string; languages?: Record<string, string> };
 
-// Mọi giá trị trong XML phải được escape; một dấu & trong URL mà không escape làm hỏng cả tệp.
+// Every value in the XML must be escaped; one & in a URL that is not escaped breaks the whole file.
 export function escapeXml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 
-export function buildSitemapXml(entries: MucSitemap[]): string {
+export function buildSitemapXml(entries: SitemapEntry[]): string {
   const urls = entries.map((entry) => {
     const lines = ["<url>", `<loc>${escapeXml(entry.url)}</loc>`];
     for (const [hreflang, href] of Object.entries(entry.languages ?? {})) {

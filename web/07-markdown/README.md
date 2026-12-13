@@ -1,16 +1,16 @@
-# Tập 7 — Trình soạn Markdown an toàn
+# Episode 7 — A safe Markdown editor
 
-Cùng một bài chứa mã độc (`src/bai-doc-hai.ts`: thẻ script, liên kết `javascript:`, ảnh có `onerror`) đi qua ba cách xử lý:
+The same post with malicious code (`src/malicious-post.ts`: a script tag, a `javascript:` link, an image with `onerror`) goes through three ways of handling it:
 
 ```bash
 npm install
-npx tsx src/01-ngay-tho.ts        # marked, đưa thẳng HTML vào trang: mã độc còn nguyên
-npx tsx src/02-loc-html.ts        # marked + sanitize-html (danh sách cho phép)
-npx tsx src/03-khoi-an-toan.tsx   # Markdown -> khối có kiểu -> phần tử React, không có chuỗi HTML nào
-npx tsx src/04-soan-bai.tsx       # ô soạn bài (textarea + xem trước) dựng một lần bằng renderToString
+npx tsx src/01-naive.ts        # marked, HTML put straight into the page: the malicious code stays intact
+npx tsx src/02-filter-html.ts        # marked + sanitize-html (an allow list)
+npx tsx src/03-safe-blocks.tsx   # Markdown -> typed blocks -> React elements, no HTML string anywhere
+npx tsx src/04-editor.tsx       # the editor box (textarea + preview) rendered once with renderToString
 ```
 
-`src/soan-bai.tsx` là Client Component dùng được trong Next.js (`"use client"`). Ở đây nó chỉ được dựng phía server
-bằng `renderToString` để xem kết quả, chưa chạy trong trình duyệt hay trong Next.js khi viết bài.
-`markdown-an-toan.ts` là bản rút gọn của `src/lib/markdown.ts` và `src/lib/inline.ts` trong repo blog Tech Notes.
-Cần Node.js 18+ (chạy bằng `tsx`).
+`src/editor.tsx` is a Client Component that works in Next.js (`"use client"`). Here it is only rendered on the server
+with `renderToString` to see the result; it does not run in a browser or in Next.js while you write.
+`safe-markdown.ts` is a trimmed-down version of `src/lib/markdown.ts` and `src/lib/inline.ts` in the Tech Notes blog repo.
+Needs Node.js 18+ (runs with `tsx`).

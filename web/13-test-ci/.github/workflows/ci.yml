@@ -13,14 +13,14 @@ on:
 permissions:
   contents: read
 
-# Một lần đẩy mới lên cùng nhánh hủy lượt chạy cũ đã lỗi thời.
+# A new push to the same branch cancels the outdated earlier run.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  chat-luong:
-    name: Kiểm tra chất lượng
+  quality:
+    name: Quality checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,9 +28,9 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Cài thư viện đúng như package-lock.json
+      - name: Install dependencies exactly as in package-lock.json
         run: npm ci
-      - name: Kiểm tra kiểu
+      - name: Type check
         run: npm run typecheck
-      - name: Chạy test
+      - name: Run tests
         run: npm test

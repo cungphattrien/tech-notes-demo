@@ -1,4 +1,4 @@
--- Bốn bài mẫu: hai bài đã đăng, một bài nháp, một bài hẹn giờ đăng trong tương lai.
+-- Four sample posts: two published, one draft, one scheduled for the future.
 insert into public.posts (slug, title, description, body_markdown, status, published_at) values
   ('xin-chao', 'Xin chào', 'Bài đầu tiên của blog.',
    E'Đây là bài viết đầu tiên.\n\nBài viết giờ nằm trong bảng posts trên Supabase.',

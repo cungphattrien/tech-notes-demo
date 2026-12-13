@@ -1,19 +1,19 @@
-# Tập 9 — SEO kỹ thuật cho blog Next.js
+# Episode 9 — Technical SEO for a Next.js blog
 
-Tiếp tập 8. Ảnh đã nhẹ, nhưng Google chưa biết blog tồn tại. Tập này dựng ba thứ giúp công cụ tìm kiếm hiểu và tìm thấy các bài viết: metadata (title, description, canonical, hreflang), sơ đồ trang (sitemap) và dữ liệu có cấu trúc JSON-LD.
+Continues episode 8. The images are light, but Google does not know the blog exists. This episode builds three things that help search engines understand and find the posts: metadata (title, description, canonical, hreflang), a sitemap, and JSON-LD structured data.
 
-Đây là bản tối giản chạy được không cần Next.js, cùng ý với `src/lib/metadata.ts`, `src/lib/structured-data.ts` và `src/lib/sitemap-xml.ts` của blog Tech Notes (bản thật nằm trong Next.js, dùng `generateMetadata` và một Route Handler).
+This is a minimal version that runs without Next.js, with the same ideas as `src/lib/metadata.ts`, `src/lib/structured-data.ts` and `src/lib/sitemap-xml.ts` of the Tech Notes blog (the real version lives in Next.js and uses `generateMetadata` and a Route Handler).
 
-- `src/ld.ts`: `blogPostingLd`, `breadcrumbLd`, `serializeJsonLd` (thay `<` bằng `<`).
-- `src/sitemap-xml.ts`: `escapeXml` và `buildSitemapXml` (kèm hreflang và lastmod).
-- `src/head.ts`: `renderHead` dựng phần `<head>` từ thông tin một trang.
-- `src/kiem-seo.ts`: chấm phần `<head>`: tiêu đề, mô tả, canonical, hreflang, JSON-LD, noindex.
-- `thu.ts`: chấm một trang thiếu và một trang đủ; in sơ đồ trang; thử JSON-LD khi tiêu đề chứa mã độc.
+- `src/ld.ts`: `blogPostingLd`, `breadcrumbLd`, `serializeJsonLd` (replaces `<` with `<`).
+- `src/sitemap-xml.ts`: `escapeXml` and `buildSitemapXml` (with hreflang and lastmod).
+- `src/head.ts`: `renderHead` builds the `<head>` part from the information of one page.
+- `src/check-seo.ts`: grades the `<head>` part: title, description, canonical, hreflang, JSON-LD, noindex.
+- `try.ts`: grades one incomplete page and one complete page; prints the sitemap; tries the JSON-LD when the title contains malicious code.
 - `src/seo.test.ts`: 8 test.
 
 ```bash
-node thu.ts
+node try.ts
 node --test src/seo.test.ts
 ```
 
-Cần Node.js 22.18+ (chạy thẳng file .ts, không cần cài gì). Địa chỉ `blog.example.com` và bài mẫu là minh họa.
+Needs Node.js 22.18+ (runs the .ts file directly, nothing to install). The address `blog.example.com` and the sample posts are illustrations.

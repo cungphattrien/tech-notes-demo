@@ -1,6 +1,6 @@
-// JSON-LD (schema.org) cho một bài viết: các hàm thuần trả về đối tượng, để test được. Cùng ý với src/lib/structured-data.ts của blog Tech Notes.
+// JSON-LD (schema.org) for a post: pure functions that return objects, so they can be tested. The same idea as src/lib/structured-data.ts of the Tech Notes blog.
 
-/** Chuỗi để đặt trong <script type="application/ld+json">. Thay "<" bằng < để nội dung không bao giờ đóng được thẻ script. */
+/** The string to put inside <script type="application/ld+json">. Replaces "<" with < so the content can never close the script tag. */
 export function serializeJsonLd(data: object): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
@@ -15,7 +15,7 @@ export function breadcrumbLd(crumbs: Crumb[]) {
   };
 }
 
-export type BaiViet = {
+export type Post = {
   title: string;
   description: string;
   url: string;
@@ -27,7 +27,7 @@ export type BaiViet = {
   siteUrl: string;
 };
 
-export function blogPostingLd(post: BaiViet) {
+export function blogPostingLd(post: Post) {
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

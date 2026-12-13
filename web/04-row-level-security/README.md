@@ -1,16 +1,16 @@
-# Tập 4 — Row Level Security: ai cầm key cũng chỉ đọc được bài đã đăng
+# Episode 4 — Row Level Security: whoever holds the key can only read published posts
 
-Migration thứ ba cấp `select` cho `anon`, bật RLS trên bảng `posts` và thêm một policy:
-người đọc chỉ thấy bài `published` đã tới giờ đăng.
+The third migration grants `select` to `anon`, turns on RLS for the `posts` table and adds one policy:
+readers only see `published` posts whose publish time has arrived.
 
 ```bash
-npm install                            # chỉ cài PGlite: Postgres thật chạy trong Node, không cần Docker
-node scripts/grant-all.mjs             # cách sửa nhanh "grant all to anon": người lạ đọc nháp, sửa và xóa bài
-node scripts/rls-chua-co-policy.mjs    # bật RLS mà quên policy: không lỗi, nhưng không thấy dòng nào
-node scripts/thu-rls.mjs               # làm đúng: thử đọc/sửa/xóa/thêm dưới vai anon, kể cả sau khi lỡ grant all
+npm install                            # installs only PGlite: a real Postgres running inside Node, no Docker needed
+node scripts/grant-all.mjs             # the quick fix "grant all to anon": strangers read drafts, edit and delete posts
+node scripts/rls-without-policy.mjs    # RLS on but no policy: no error, but no row is visible
+node scripts/try-rls.mjs               # the right way: try read/update/delete/insert as anon, even after someone grants all by mistake
 ```
 
-`scripts/gia-lap-supabase.mjs` tạo hai vai `anon` và `authenticated` (Supabase có sẵn, PGlite thì không)
-và chạy câu SQL dưới vai `anon` bằng `set role`.
+`scripts/fake-supabase.mjs` creates the two roles `anon` and `authenticated` (Supabase has them built in, PGlite does not)
+and runs the SQL as `anon` with `set role`.
 
-Còn lại: không vai nào ghi được qua API, kể cả tác giả. Bài sau: đăng nhập và policy cho tác giả.
+What is left: no role can write through the API, not even the author. Next episode: sign-in and policies for the author.

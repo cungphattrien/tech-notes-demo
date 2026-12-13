@@ -1,20 +1,20 @@
-# Tập 6 — ISR: trang tĩnh mà vẫn cập nhật
+# Episode 6 — ISR: a static page that still updates
 
-App Next.js 16.4.4 tối thiểu (JavaScript) với một trang `/bai-viet/[slug]`. `lib/posts.js` thay cho truy vấn
-Supabase: đọc `data/posts.json`, chờ 150 ms cho giống đi qua mạng, in một dòng `[db]` mỗi lần bị gọi.
+A minimal Next.js 16.4.4 app (JavaScript) with one page `/posts/[slug]`. `lib/posts.js` stands in for the Supabase
+query: it reads `data/posts.json`, waits 150 ms to feel like a network trip, and prints one `[db]` line every time it is called.
 
-`phien-ban/` có ba bản của trang. Chép một bản vào `app/bai-viet/[slug]/page.js` rồi build:
+`versions/` holds three versions of the page. Copy one into `app/posts/[slug]/page.js` and build:
 
-1. chỉ có `generateStaticParams`: trang dựng lúc build, không bao giờ đổi
-2. `export const dynamic = "force-dynamic"`: dựng lại ở mỗi request (gọi database mỗi lượt xem)
+1. only `generateStaticParams`: the page is built at build time and never changes
+2. `export const dynamic = "force-dynamic"`: rebuilt on every request (calls the database on every view)
 3. `export const revalidate = 10`: ISR
 
 ```bash
 npm install
-bash thu-phien-ban.sh 2        # hoặc 3: 5 request, sửa dữ liệu, đợi 11 giây, xem trang đổi lúc nào
-bash thu-lam-moi-ngay.sh       # /api/revalidate: trang đổi ngay sau khi sửa (đang để phiên bản 3)
-bash do-toc-do.sh 2            # hoặc 3: đo 10 request liên tiếp
+bash try-version.sh 2        # or 3: 5 requests, edit the data, wait 11 seconds, see when the page changes
+bash try-revalidate-now.sh       # /api/revalidate: the page changes right after the edit (version 3 is in place)
+bash measure-speed.sh 2            # or 3: measure 10 consecutive requests
 ```
 
-Các script chạy trên Git Bash (Windows) hoặc macOS/Linux, cổng 3100. Cần Node.js 22.18+.
-Máy chủ là `next start` chạy trên máy, không phải Vercel, nên số đo chỉ so sánh các phiên bản với nhau.
+The scripts run on Git Bash (Windows) or macOS/Linux, port 3100. They need Node.js 22.18+.
+The server is `next start` running on this machine, not Vercel, so the numbers only compare the versions with each other.

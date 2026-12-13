@@ -1,21 +1,21 @@
-# Tập 13 — Test và CI cho blog
+# Episode 13 — Tests and CI for the blog
 
-Tiếp tập 12. Blog đã có form đăng ký bản tin, và mỗi lần sửa code lại thấy lo làm hỏng chỗ khác. Tập này dùng chính các hàm của form bản tin (`src/ban-tin.ts`, chép từ tập 12) để thấy: bộ test xanh chưa chắc bảo vệ được gì, cách kiểm bằng "làm hỏng code có chủ đích", và một workflow GitHub Actions chạy kiểm kiểu + test mỗi lần đẩy code.
+Continues episode 12. The blog has a newsletter form, and every time you change the code you worry about breaking something else. This episode uses the functions of the newsletter form themselves (`src/newsletter.ts`, copied from episode 12) to show: a green test suite does not necessarily protect anything, how to check with "deliberately breaking the code", and a GitHub Actions workflow that runs the type check and the tests on every push.
 
-**Lưu ý quan trọng:** mình không chạy được GitHub Actions trên máy. `.github/workflows/ci.yml` chỉ được kiểm bằng `kiem-ci.ts` (vài quy tắc mình tự đặt) và bằng việc từng lệnh trong đó chạy được trên máy. Workflow gốc của blog Tech Notes (`.github/workflows/ci.yml` trong repo blog) là bản dài hơn (thêm kiểm governance, lint, build và npm audit). Tập này không có Playwright (blog chưa dùng Playwright).
+**Important note:** I cannot run GitHub Actions on my machine. `.github/workflows/ci.yml` was only checked by `check-ci.ts` (a few rules I set myself) and by running each command in it on my machine. The original workflow of the Tech Notes blog (`.github/workflows/ci.yml` in the blog repo) is longer (it adds a governance check, lint, build and npm audit). This episode has no Playwright (the blog does not use Playwright yet).
 
-- `src/ban-tin.ts`: bốn hàm thuần của form đăng ký.
-- `src/ban-tin.so-khai.test.ts` (5 test, "đường đẹp") và `src/ban-tin.test.ts` (23 test, ranh giới và ca đặc biệt).
-- `lam-hong.ts`: sửa `ban-tin.ts` một chỗ nhỏ, chạy test, xem có test nào đỏ. 10 lỗi cố ý.
-- `.github/workflows/ci.yml`, `kiem-ci.ts`, `kiem-ci.test.ts` (4 test), `vi-du-loi/ci-loi.yml`.
+- `src/newsletter.ts`: the four pure functions of the sign-up form.
+- `src/newsletter.skeleton.test.ts` (5 tests, the "happy path") and `src/newsletter.test.ts` (23 tests, boundaries and special cases).
+- `break-code.ts`: changes `newsletter.ts` in one small place, runs the tests, and sees whether any test goes red. 10 deliberate bugs.
+- `.github/workflows/ci.yml`, `check-ci.ts`, `check-ci.test.ts` (4 test), `bad-examples/bad-ci.yml`.
 
 ```bash
 npm install
 npm test                                        # 32 test
-node lam-hong.ts src/ban-tin.so-khai.test.ts    # 2/10 bị bắt
-node lam-hong.ts src/ban-tin.test.ts            # 9/10 bị bắt
-node kiem-ci.ts .github/workflows/ci.yml
-node kiem-ci.ts vi-du-loi/ci-loi.yml
+node break-code.ts src/newsletter.skeleton.test.ts    # 2/10 caught
+node break-code.ts src/newsletter.test.ts            # 9/10 caught
+node check-ci.ts .github/workflows/ci.yml
+node check-ci.ts bad-examples/bad-ci.yml
 ```
 
-Cần Node.js 22.18+. Vitest 5.1.0.
+Needs Node.js 22.18+. Vitest 5.1.0.

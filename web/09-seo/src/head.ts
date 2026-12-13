@@ -1,8 +1,8 @@
-// Dựng phần <head> của một trang bài viết: thứ mà metadata của Next.js (generateMetadata) cuối cùng cũng tạo ra.
+// Builds the <head> part of a post page: what the Next.js metadata (generateMetadata) ends up producing.
 import { serializeJsonLd } from "./ld.ts";
 import { escapeXml as escapeHtml } from "./sitemap-xml.ts";
 
-export type ThongTinTrang = {
+export type PageInfo = {
   title?: string;
   description?: string;
   canonical?: string;
@@ -11,7 +11,7 @@ export type ThongTinTrang = {
   jsonLd?: object;
 };
 
-export function renderHead(page: ThongTinTrang): string {
+export function renderHead(page: PageInfo): string {
   const lines: string[] = ['<meta charset="utf-8" />'];
   if (page.title) lines.push(`<title>${escapeHtml(page.title)}</title>`, `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
   if (page.description) lines.push(`<meta name="description" content="${escapeHtml(page.description)}" />`, `<meta property="og:description" content="${escapeHtml(page.description)}" />`);
