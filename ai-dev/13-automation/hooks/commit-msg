@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git runs this file after you finish typing the commit message; $1 is the path of the file holding the message.
+node check-commit-msg.ts "$1"

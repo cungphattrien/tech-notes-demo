@@ -1,47 +1,47 @@
-// Bot Telegram của app sổ chi tiêu, bản có phân loại bằng AI. Thứ tự trong handler là chủ ý:
-// ghi khoản chi TRƯỚC, hỏi AI SAU, và câu trả lời cho người dùng luôn được gửi dù AI thế nào.
+// The Telegram bot of the expense-book app, the version with AI categorization. The order in the handler is deliberate:
+// record the expense FIRST, ask AI AFTER, and the reply to the user is always sent however AI behaves.
 import { Bot, type BotConfig, type Context, webhookCallback } from "grammy";
 
-import { docKhoanChi, vnd } from "./doc-khoan-chi.ts";
-import { DANH_MUC, type DanhMuc, type PhanLoai } from "./phan-loai.ts";
+import { readExpense, vnd } from "./read-expense.ts";
+import { CATEGORIES, type Category, type Categorizer } from "./categorize.ts";
 
-export type Khoan = { note: string; amount: number; danhMuc: DanhMuc | null };
+export type Entry = { note: string; amount: number; category: Category | null };
 
-const HUONG_DAN = 'Mình chưa hiểu. Nhắn kiểu "cà phê 35k" để ghi một khoản chi, hoặc /loai để xem tổng theo nhóm.';
+const HELP_TEXT = 'Sorry, I did not understand. Send something like "cà phê 35k" to record an expense, or /loai to see the total by category.';
 
-export function tongTheoNhom(so: Khoan[]): string {
-  if (so.length === 0) return "Chưa có khoản chi nào.";
-  const dong = [...DANH_MUC, null].flatMap((nhom) => {
-    const trongNhom = so.filter((k) => k.danhMuc === nhom);
-    return trongNhom.length ? [`${nhom ?? "chưa phân loại"}: ${vnd(trongNhom.reduce((t, k) => t + k.amount, 0))}`] : [];
+export function totalByCategory(book: Entry[]): string {
+  if (book.length === 0) return "No expenses yet.";
+  const lines = [...CATEGORIES, null].flatMap((group) => {
+    const inGroup = book.filter((k) => k.category === group);
+    return inGroup.length ? [`${group ?? "uncategorized"}: ${vnd(inGroup.reduce((t, k) => t + k.amount, 0))}`] : [];
   });
-  return dong.join("\n");
+  return lines.join("\n");
 }
 
-export function taoBot(token: string, phanLoai: PhanLoai, config?: BotConfig<Context>) {
+export function createBot(token: string, categorizer: Categorizer, config?: BotConfig<Context>) {
   const bot = new Bot(token, config);
-  const soTheoNguoi = new Map<number, Khoan[]>(); // mỗi người một cuốn sổ, như các tập trước
-  const soCua = (id: number) => soTheoNguoi.get(id) ?? soTheoNguoi.set(id, []).get(id)!;
+  const bookByUser = new Map<number, Entry[]>(); // one book per person, like the previous episodes
+  const bookOf = (id: number) => bookByUser.get(id) ?? bookByUser.set(id, []).get(id)!;
 
   bot.on("message:text", async (ctx) => {
-    const tin = ctx.message.text.trim();
-    const so = soCua(ctx.from.id);
-    if (tin.toLowerCase() === "/loai") return void (await ctx.reply(tongTheoNhom(so)));
-    const doc = docKhoanChi(tin);
-    if (!doc) return void (await ctx.reply(HUONG_DAN));
+    const msg = ctx.message.text.trim();
+    const book = bookOf(ctx.from.id);
+    if (msg.toLowerCase() === "/loai") return void (await ctx.reply(totalByCategory(book)));
+    const doc = readExpense(msg);
+    if (!doc) return void (await ctx.reply(HELP_TEXT));
 
-    const khoan: Khoan = { ...doc, danhMuc: null };
-    so.push(khoan); // 1. ghi trước: AI hỏng thì khoản chi vẫn còn
-    const ketQua = await phanLoai.phanLoai(doc.note); // 2. hỏi AI, có hạn chót
-    khoan.danhMuc = ketQua.danhMuc; // 3. null nếu AI lỗi, quá giờ hoặc trả lời sai dạng
-    await ctx.reply(`Đã ghi: ${doc.note}, ${vnd(doc.amount)} (${ketQua.danhMuc ?? "chưa phân loại"})`);
+    const entry: Entry = { ...doc, category: null };
+    book.push(entry); // 1. record first: if AI breaks, the expense is still there
+    const result = await categorizer.categorize(doc.note); // 2. ask AI, with a deadline
+    entry.category = result.category; // 3. null if AI failed, timed out or answered in the wrong shape
+    await ctx.reply(`Saved: ${doc.note}, ${vnd(doc.amount)} (${result.category ?? "uncategorized"})`);
   });
 
-  bot.catch((err) => console.error(`Lỗi khi xử lý update ${err.ctx.update.update_id}:`, err.error));
+  bot.catch((err) => console.error(`Error while handling update ${err.ctx.update.update_id}:`, err.error));
   return bot;
 }
 
-/** Handler webhook kiểu Request/Response. Telegram gửi secret_token (đặt lúc setWebhook) trong header X-Telegram-Bot-Api-Secret-Token; sai hoặc thiếu thì grammY từ chối. */
-export function taoWebhook(bot: Bot, secretToken: string) {
+/** Webhook handler in the Request/Response style. Telegram sends the secret_token (set at setWebhook) in the header X-Telegram-Bot-Api-Secret-Token; if it is wrong or missing, grammY refuses. */
+export function createWebhook(bot: Bot, secretToken: string) {
   return webhookCallback(bot, "std/http", { secretToken });
 }

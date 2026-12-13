@@ -1,5 +1,5 @@
 {
-  "name": "so-chi-tieu-11",
+  "name": "expense-book-11",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test src" },

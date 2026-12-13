@@ -1,24 +1,24 @@
-# Tập 12 — File hướng dẫn cho AI: CLAUDE.md, rules và ngữ cảnh dự án
+# Episode 12 — Guidance files for AI: CLAUDE.md, rules and project context
 
-Tiếp tập 11. AI bắt đầu mỗi phiên làm việc từ trắng, nên vấp lại cùng một quy ước ngầm của dự án (ví dụ Node chạy file `.ts` ở chế độ strip-only không hiểu `constructor(private x)`). Tập này viết quy ước đó thành `CLAUDE.md`, dựng một phép kiểm để file không "cũ" so với dự án, và để máy bắt lỗi quy ước thay cho lời nhắc.
+Continues episode 11. AI starts every working session from blank, so it stumbles again on the same unwritten convention of the project (for example, Node running `.ts` files in strip-only mode does not understand `constructor(private x)`). This episode writes that convention down as `CLAUDE.md`, builds a check so the file does not go "stale" against the project, and lets the machine catch convention errors instead of a reminder.
 
-**Lưu ý:** không có AI thật nào được chạy trong demo này. Mình không đo AI có tuân theo `CLAUDE.md` tốt hơn không; chỉ phần code xung quanh được chạy và kiểm.
+**Note:** no real AI is run in this demo. I do not measure whether AI follows `CLAUDE.md` better; only the code around it is run and checked.
 
-- `CLAUDE.md`: file hướng dẫn cho dự án sổ chi tiêu (bản "tốt").
-- `CLAUDE-cu.md`: bản "cũ": câu mơ hồ, lệnh và đường dẫn không còn tồn tại.
-- `kiem-claude-md.ts`: kiểm lệnh `npm run`, đường dẫn, câu mơ hồ, độ dài của một file hướng dẫn.
-- `vi-du-sai/bo-nho.ts`: code dùng cú pháp mà Node strip-only không chạy được.
-- `npm run kiem-kieu`: `tsc --noEmit --erasableSyntaxOnly` bắt đúng loại cú pháp đó.
-- `src/`, `thu-*.ts`: dự án sổ chi tiêu từ tập 11.
-- `kiem-claude-md.test.ts`: 10 test.
+- `CLAUDE.md`: the guidance file for the expense-book project (the "good" version).
+- `CLAUDE-old.md`: the "old" version: vague sentences, commands and paths that no longer exist.
+- `check-claude-md.ts`: checks `npm run` commands, paths, vague sentences and the length of a guidance file.
+- `bad-example/memory.ts`: code using syntax that Node's strip-only mode cannot run.
+- `npm run check-types`: `tsc --noEmit --erasableSyntaxOnly` catches exactly that kind of syntax.
+- `src/`, `try-*.ts`: the expense-book project from episode 11.
+- `check-claude-md.test.ts`: 10 test.
 
 ```bash
 npm install
-npm run kiem-claude-md                 # CLAUDE.md: 0 lỗi
-node kiem-claude-md.ts CLAUDE-cu.md    # 4 lỗi, 4 cảnh báo
-node vi-du-sai/bo-nho.ts               # SyntaxError: parameter property is not supported in strip-only mode
-npm run kiem-kieu                      # sạch; chép vi-du-sai/bo-nho.ts vào src/ thì báo TS1294
+npm run check-claude-md                 # CLAUDE.md: 0 errors
+node check-claude-md.ts CLAUDE-old.md    # 4 errors, 4 warnings
+node bad-example/memory.ts               # SyntaxError: parameter property is not supported in strip-only mode
+npm run check-types                      # clean; copy bad-example/memory.ts into src/ and it reports TS1294
 npm test
 ```
 
-Cần Node.js 22.18+ (chạy thẳng file .ts) và TypeScript 7.0.2.
+Needs Node.js 22.18+ (runs `.ts` files directly) and TypeScript 7.0.2.

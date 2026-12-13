@@ -1,11 +1,11 @@
 {
-  "name": "so-chi-tieu-12",
+  "name": "expense-book-12",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test src/phan-loai.test.ts kiem-claude-md.test.ts",
-    "kiem-kieu": "tsc --noEmit --erasableSyntaxOnly",
-    "kiem-claude-md": "node kiem-claude-md.ts CLAUDE.md"
+    "test": "node --test src/categorize.test.ts check-claude-md.test.ts",
+    "check-types": "tsc --noEmit --erasableSyntaxOnly",
+    "check-claude-md": "node check-claude-md.ts CLAUDE.md"
   },
   "dependencies": {
     "grammy": "1.46.0"

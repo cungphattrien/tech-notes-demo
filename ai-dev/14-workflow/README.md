@@ -1,23 +1,23 @@
-# Tập 14 — Sau 2 tuần làm cùng AI: workflow giữ được tư duy
+# Episode 14 — After 2 weeks working with AI: a workflow that keeps your thinking
 
-Tiếp tập 13. Mọi thứ đã nhanh hơn nhờ tự động hóa, nên câu hỏi còn lại là: mình có còn hiểu code mà AI viết ra không? Tập này có hai công cụ nhỏ cho hai thói quen: nhìn diff trước khi chấp nhận (`kiem-diff.ts`) và đoán trước khi AI làm (`du-doan.ts`).
+Continues episode 13. Everything is faster thanks to automation, so the remaining question is: do I still understand the code that AI writes? This episode has two small tools for two habits: looking at the diff before accepting (`check-diff.ts`) and guessing before AI acts (`predictions.ts`).
 
-**Lưu ý quan trọng:**
-- Không có AI nào được chạy ở tập này. `kiem-diff.ts` chỉ nhìn danh sách file và số dòng (`git diff --numstat`), **không đọc nội dung**, nên không biết code đúng hay sai.
-- Chạy `kiem-diff.ts` trên lịch sử Git thật của repo demo này cho kết quả thật; nhưng các thay đổi trong repo demo thường thêm cả thư mục mới (nên `package.json` mới bị báo "file nhạy cảm" là nhiễu).
-- Các mục trong ví dụ `du-doan.ts` trong bài là minh họa, không phải số đo của ai.
+**Important note:**
+- No AI is run in this episode. `check-diff.ts` only looks at the list of files and line counts (`git diff --numstat`), **it does not read the content**, so it cannot know whether the code is right or wrong.
+- Running `check-diff.ts` on the real Git history of this demo repo gives real results; but the changes in the demo repo often add whole new folders (so a new `package.json` being flagged as a "sensitive file" is noise).
+- The entries in the `predictions.ts` example in the post are illustrations, not anyone's measurements.
 
-- `kiem-diff.ts`: năm dấu hiệu (sửa code không kèm test, xóa test, diff lớn, file nhạy cảm, nhiều file). Ngưỡng 300 dòng và 20 file do mình tự đặt.
-- `du-doan.ts`: sổ đoán trước (JSON Lines), có `ghi`, `chot`, `tong-ket`.
-- `kiem-diff.test.ts`: 13 test cho cả hai.
+- `check-diff.ts`: five signals (code changed without tests, tests removed, a large diff, sensitive files, many files). The thresholds of 300 lines and 20 files are ones I chose myself.
+- `predictions.ts`: a "guess first" log (JSON Lines), with `record`, `settle` and `summary`.
+- `check-diff.test.ts`: 13 tests for both.
 
 ```bash
-node kiem-diff.ts ../.. --lich-su ai-dev      # các commit của thư mục ai-dev trong repo demo
-node kiem-diff.ts ../.. <mã-commit>
-SO_DU_DOAN=so.jsonl node du-doan.ts ghi "Thêm lệnh /xoa" "AI sẽ thêm một hàm xóa khoản chi cuối cùng và test cho nó"
-node du-doan.ts chot 1 dung
-node du-doan.ts tong-ket
+node check-diff.ts ../.. --history ai-dev      # the commits of the ai-dev folder in the demo repo
+node check-diff.ts ../.. <commit-hash>
+PREDICTIONS_FILE=log.jsonl node predictions.ts record "Add the /xoa command" "AI will add a function that deletes the last expense and a test for it"
+node predictions.ts settle 1 right
+node predictions.ts summary
 npm test
 ```
 
-Cần Node.js 22.18+ và Git. Không cần `npm install`.
+Needs Node.js 22.18+ and Git. No `npm install` needed.

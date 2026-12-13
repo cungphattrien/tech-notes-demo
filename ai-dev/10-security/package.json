@@ -1,0 +1,6 @@
+{
+  "name": "expense-book-ai-10",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test src/secrets.test.ts" }
+}
