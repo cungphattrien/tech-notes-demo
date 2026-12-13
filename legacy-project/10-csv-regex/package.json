@@ -1,0 +1,6 @@
+{
+  "name": "moc-orders-10",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test src/import-csv.test.ts" }
+}

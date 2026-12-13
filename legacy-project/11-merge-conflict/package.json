@@ -1,0 +1,6 @@
+{
+  "name": "moc-orders-11",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test conflict.test.ts" }
+}

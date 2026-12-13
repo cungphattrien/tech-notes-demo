@@ -1,0 +1,6 @@
+{
+  "name": "moc-orders-14",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test audit-project.test.ts handover.test.ts" }
+}
