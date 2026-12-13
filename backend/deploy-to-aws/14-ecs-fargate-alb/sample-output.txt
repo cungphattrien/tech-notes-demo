@@ -1,0 +1,21 @@
+=== 1. Start two tasks and the proxy ===
+task-a: Started OrderApiApplication in 2.199 seconds
+task-b: Started OrderApiApplication in 2.03 seconds
+
+=== 2. Wait until the proxy marks both targets healthy (rise 2 x inter 2s) ===
+10 requests to /info, which task answered:
+      5 cb0ee46b1ceb
+      5 d1cbfe502c45
+
+=== 3. Kill task-b while sending 10 requests per second ===
+task-b killed
+requests after the kill: 285, failed: 9
+failed requests lasted from +1643 ms to +12958 ms after the kill
+status codes after the kill:
+      9 000
+    276 200
+
+=== 4. Bring task-b back and time how long until it takes traffic again ===
+task-b receives traffic again after 7 s (container start + Spring Boot startup + rise x inter)
+
+Clean up: docker compose --profile lab down -v

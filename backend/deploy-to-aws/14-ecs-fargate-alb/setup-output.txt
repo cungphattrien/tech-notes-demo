@@ -1,0 +1,18 @@
+=== 1. Network: a VPC and two subnets in two availability zones, two security groups ===
+subnets: ap-southeast-1a ap-southeast-1b
+app security group: port 8080 from the ALB security group only (no CIDR)
+
+=== 2. The Application Load Balancer, the target group (type ip) and the listener ===
+ALB: internet-facing, application
+target group: type ip, port 8080, health check /health every 10 s, healthy after 2 passes, unhealthy after 3 fails
+
+=== 3. The cluster and the task definition (task-definition.json) ===
+family order-api:1, network mode awsvpc, cpu 512, memory 1024 MB
+execution role: arn:aws:iam::123456789012:role/order-api-task-execution
+task role: arn:aws:iam::123456789012:role/order-api-task
+secret injected as env var: DB_PASSWORD (value is an ARN, not the password)
+
+=== 4. The service: 2 tasks behind the target group ===
+service order-api: ACTIVE, desired 2, running 0, pending 2 (moto starts no tasks), FARGATE, deployment controller ECS
+registered with the target group as container order-api, port 8080
+the grace period and the rolling update settings were accepted by the CLI, but moto does not return them in describe-services

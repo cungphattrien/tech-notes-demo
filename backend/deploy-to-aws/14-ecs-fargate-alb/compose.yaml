@@ -1,0 +1,59 @@
+# Two separate parts:
+# - moto + aws-cli (profile "setup"): SIMULATE the ECS and ELBv2 API for order-api. Moto starts no containers and forwards no traffic.
+# - task-a, task-b and proxy (REAL, profile "lab"): two copies of the order-api image behind HAProxy, a stand-in for the ALB.
+#   HAProxy is not an ALB: it only mimics an active health check (path, interval, healthy and unhealthy thresholds).
+services:
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto-ecs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  setup:
+    image: amazon/aws-cli:latest
+    profiles: ["setup"]
+    entrypoint: ["/bin/sh", "/work/setup-ecs.sh"]
+    volumes:
+      - ./setup-ecs.sh:/work/setup-ecs.sh:ro
+      - ./task-definition.json:/work/task-definition.json:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy
+
+  task-a:
+    image: order-api:ecs-lab
+    build:
+      context: ../05-docker-multi-stage
+      dockerfile: Dockerfile.1-two-stage
+    profiles: ["lab"]
+    container_name: moc-task-a
+    environment:
+      MOC_SHOP_NAME: Moc
+
+  task-b:
+    image: order-api:ecs-lab
+    profiles: ["lab"]
+    container_name: moc-task-b
+    environment:
+      MOC_SHOP_NAME: Moc
+
+  proxy:
+    image: haproxy:3.0
+    profiles: ["lab"]
+    container_name: moc-alb-standin
+    ports:
+      - "8090:80"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - task-a
+      - task-b
