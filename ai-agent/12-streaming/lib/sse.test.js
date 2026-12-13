@@ -1,75 +1,75 @@
-// Chạy: node --test lib
+// Run: node --test lib
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CAU_TRA_LOI, hoiMoHinhGia, tachManh } from "./mo-hinh-gia.js";
-import { DocSse, docNgayTho, dongSuKien } from "./sse.js";
+import { ANSWER_TEXT, askFakeModel, splitPieces } from "./fake-model.js";
+import { SseReader, readNaive, sseEvent } from "./sse.js";
 
-test("một sự kiện SSE gồm dòng event, dòng data và một dòng trống", () => {
-  assert.equal(dongSuKien("delta", { text: "Dạ, " }), 'event: delta\ndata: {"text":"Dạ, "}\n\n');
+test("an SSE event consists of an event line, a data line and an empty line", () => {
+  assert.equal(sseEvent("delta", { text: "Dạ, " }), 'event: delta\ndata: {"text":"Dạ, "}\n\n');
 });
 
-test("một chunk chứa hai sự kiện thì đọc ra cả hai", () => {
-  const doc = new DocSse();
-  const kq = doc.push(dongSuKien("delta", { text: "a" }) + dongSuKien("done", { soManh: 1 }));
-  assert.deepEqual(kq.map((s) => s.ten), ["delta", "done"]);
+test("a chunk containing two events reads out both", () => {
+  const doc = new SseReader();
+  const outcome = doc.push(sseEvent("delta", { text: "a" }) + sseEvent("done", { pieceCount: 1 }));
+  assert.deepEqual(outcome.map((s) => s.name), ["delta", "done"]);
 });
 
-test("sự kiện bị cắt đôi giữa hai chunk thì chờ chunk sau rồi mới trả", () => {
-  const doc = new DocSse();
-  const chu = dongSuKien("delta", { text: "quán giao hàng" });
-  assert.deepEqual(doc.push(chu.slice(0, 15)), []);
-  assert.deepEqual(doc.push(chu.slice(15)), [{ ten: "delta", duLieu: { text: "quán giao hàng" } }]);
+test("an event cut in half between two chunks waits for the next chunk before it is returned", () => {
+  const doc = new SseReader();
+  const text = sseEvent("delta", { text: "quán giao hàng" });
+  assert.deepEqual(doc.push(text.slice(0, 15)), []);
+  assert.deepEqual(doc.push(text.slice(15)), [{ name: "delta", data: { text: "quán giao hàng" } }]);
 });
 
-test("chữ có xuống dòng và dấu hai chấm vẫn nguyên vẹn nhờ bọc JSON", () => {
-  const doc = new DocSse();
-  const [suKien] = doc.push(dongSuKien("delta", { text: "Dòng 1\nGiờ: 6:30\n\nDòng 3" }));
-  assert.equal(suKien.duLieu.text, "Dòng 1\nGiờ: 6:30\n\nDòng 3");
+test("text with a line break and a colon stays intact thanks to the JSON wrapping", () => {
+  const doc = new SseReader();
+  const [event] = doc.push(sseEvent("delta", { text: "Dòng 1\nGiờ: 6:30\n\nDòng 3" }));
+  assert.equal(event.data.text, "Dòng 1\nGiờ: 6:30\n\nDòng 3");
 });
 
-test("cắt luồng byte ở BẤT KỲ vị trí nào, kể cả giữa chữ có dấu, vẫn ra đúng chữ ban đầu", () => {
-  const luong = ["Dạ, ", "hoàn tiền ", "trong ba ngày ", "làm việc ạ."].map((text) => dongSuKien("delta", { text })).join("");
-  const byte = new TextEncoder().encode(luong);
-  for (let diem = 1; diem < byte.length; diem++) {
-    const giaiMa = new TextDecoder();
-    const doc = new DocSse();
-    const kq = [
-      ...doc.push(giaiMa.decode(byte.slice(0, diem), { stream: true })),
-      ...doc.push(giaiMa.decode(byte.slice(diem), { stream: true })),
+test("cutting the byte stream at ANY position, even in the middle of an accented letter, still gives back the original text", () => {
+  const stream = ["Dạ, ", "hoàn tiền ", "trong ba ngày ", "làm việc ạ."].map((text) => sseEvent("delta", { text })).join("");
+  const byte = new TextEncoder().encode(stream);
+  for (let cutPoint = 1; cutPoint < byte.length; cutPoint++) {
+    const decoder = new TextDecoder();
+    const doc = new SseReader();
+    const outcome = [
+      ...doc.push(decoder.decode(byte.slice(0, cutPoint), { stream: true })),
+      ...doc.push(decoder.decode(byte.slice(cutPoint), { stream: true })),
     ];
-    assert.equal(kq.map((s) => s.duLieu.text).join(""), "Dạ, hoàn tiền trong ba ngày làm việc ạ.", `cắt ở byte ${diem}`);
+    assert.equal(outcome.map((s) => s.data.text).join(""), "Dạ, hoàn tiền trong ba ngày làm việc ạ.", `cut at byte ${cutPoint}`);
   }
 });
 
-test("giải mã từng chunk riêng làm vỡ chữ có dấu khi chunk cắt giữa ký tự", () => {
+test("decoding each chunk separately breaks an accented letter when a chunk cuts through a character", () => {
   const byte = new TextEncoder().encode("Dạ");
-  const vo = new TextDecoder().decode(byte.slice(0, 2)) + new TextDecoder().decode(byte.slice(2));
-  assert.notEqual(vo, "Dạ");
-  assert.match(vo, /�/u);
+  const broken = new TextDecoder().decode(byte.slice(0, 2)) + new TextDecoder().decode(byte.slice(2));
+  assert.notEqual(broken, "Dạ");
+  assert.match(broken, /�/u);
 });
 
-test("đọc ngây thơ (mỗi chunk là một sự kiện) làm mất hoặc làm hỏng sự kiện bị cắt giữa chừng", () => {
-  const chu = dongSuKien("delta", { text: "quán" });
-  let ketQua;
+test("naive reading (each chunk is one event) loses or breaks an event that is cut in the middle", () => {
+  const text = sseEvent("delta", { text: "quán" });
+  let results;
   try {
-    ketQua = [...docNgayTho(chu.slice(0, 15)), ...docNgayTho(chu.slice(15))];
+    results = [...readNaive(text.slice(0, 15)), ...readNaive(text.slice(15))];
   } catch {
-    ketQua = "lỗi";
+    results = "error";
   }
-  assert.notDeepEqual(ketQua, [{ ten: "delta", duLieu: { text: "quán" } }]);
+  assert.notDeepEqual(results, [{ name: "delta", data: { text: "quán" } }]);
 });
 
-test("các mảnh nối lại đúng bằng câu trả lời", () => {
-  assert.equal(tachManh(CAU_TRA_LOI).join(""), CAU_TRA_LOI);
+test("the pieces joined together equal the answer", () => {
+  assert.equal(splitPieces(ANSWER_TEXT).join(""), ANSWER_TEXT);
 });
 
-test("báo hủy thì mô hình giả ngừng nhả chữ", async () => {
-  const dieuKhien = new AbortController();
-  const cacManh = [];
-  for await (const manh of hoiMoHinhGia("hi", { tin_hieu: dieuKhien.signal })) {
-    cacManh.push(manh);
-    if (cacManh.length === 3) dieuKhien.abort();
+test("when told to cancel, the fake model stops releasing text", async () => {
+  const controller = new AbortController();
+  const pieces = [];
+  for await (const piece of askFakeModel("hi", { signal: controller.signal })) {
+    pieces.push(piece);
+    if (pieces.length === 3) controller.abort();
   }
-  assert.equal(cacManh.length, 3);
+  assert.equal(pieces.length, 3);
 });

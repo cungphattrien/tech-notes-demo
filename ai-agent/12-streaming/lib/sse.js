@@ -1,50 +1,50 @@
-// Định dạng Server-Sent Events (SSE) mà route gửi đi, và bộ đọc phía người nhận.
-// Một sự kiện SSE là vài dòng "tên: giá trị", kết thúc bằng MỘT DÒNG TRỐNG.
-// Ví dụ:
+// The Server-Sent Events (SSE) format that the route sends, and the reader on the receiving side.
+// An SSE event is a few lines of "name: value", ended by ONE EMPTY LINE.
+// Example:
 //   event: delta
 //   data: {"text":"Dạ, "}
 //
-// Mình bọc nội dung trong JSON để chữ có xuống dòng hay dấu hai chấm không làm hỏng định dạng.
+// I wrap the content in JSON so that text with a line break or a colon does not break the format.
 
-export function dongSuKien(ten, duLieu) {
-  return `event: ${ten}\ndata: ${JSON.stringify(duLieu)}\n\n`;
+export function sseEvent(name, data) {
+  return `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-// Bộ đọc nhận các mảnh chữ (chunk) theo đúng thứ tự mạng giao tới, và trả về các sự kiện đã đủ.
-// Một chunk có thể chứa nhiều sự kiện, hoặc chỉ một nửa sự kiện, nên phần chưa đủ được giữ lại cho lần sau.
-export class DocSse {
-  #dem = "";
+// The reader takes the pieces of text (chunks) in exactly the order the network delivers them, and returns the events that are complete.
+// A chunk can contain several events, or only half an event, so the incomplete part is kept for the next call.
+export class SseReader {
+  #counter = "";
 
   push(chunk) {
-    this.#dem += chunk;
-    const cacSuKien = [];
-    let vitri;
-    while ((vitri = this.#dem.indexOf("\n\n")) !== -1) {
-      const khoi = this.#dem.slice(0, vitri);
-      this.#dem = this.#dem.slice(vitri + 2);
-      const suKien = docKhoi(khoi);
-      if (suKien) cacSuKien.push(suKien);
+    this.#counter += chunk;
+    const events = [];
+    let position;
+    while ((position = this.#counter.indexOf("\n\n")) !== -1) {
+      const block = this.#counter.slice(0, position);
+      this.#counter = this.#counter.slice(position + 2);
+      const event = readBlock(block);
+      if (event) events.push(event);
     }
-    return cacSuKien;
+    return events;
   }
 }
 
-function docKhoi(khoi) {
-  let ten = "message";
-  const phanData = [];
-  for (const dong of khoi.split("\n")) {
-    if (dong.startsWith("event: ")) ten = dong.slice(7);
-    else if (dong.startsWith("data: ")) phanData.push(dong.slice(6));
+function readBlock(block) {
+  let name = "message";
+  const dataParts = [];
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event: ")) name = line.slice(7);
+    else if (line.startsWith("data: ")) dataParts.push(line.slice(6));
   }
-  if (phanData.length === 0) return null;
-  return { ten, duLieu: JSON.parse(phanData.join("\n")) };
+  if (dataParts.length === 0) return null;
+  return { name, data: JSON.parse(dataParts.join("\n")) };
 }
 
-// Cách đọc "ngây thơ" để so sánh: coi mỗi chunk là một sự kiện trọn vẹn. Sẽ hỏng khi chunk cắt giữa chừng.
-export function docNgayTho(chunk) {
+// The "naive" way of reading, for comparison: treat each chunk as one complete event. It breaks when a chunk is cut in the middle.
+export function readNaive(chunk) {
   return chunk
     .split("\n\n")
     .filter(Boolean)
-    .map((khoi) => docKhoi(khoi))
+    .map((block) => readBlock(block))
     .filter(Boolean);
 }

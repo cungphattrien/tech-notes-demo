@@ -1,47 +1,47 @@
-// Chế độ offline: KHÔNG phải mô hình thật. Nó trả về đúng HÌNH DẠNG phản hồi của API khi có công cụ
-// (khối tool_use, stop_reason "tool_use"), theo kịch bản cho mấy câu hỏi mẫu, để bạn chạy được code
-// khi chưa có key. Câu chữ của mô hình thật mỗi lần mỗi khác, và nó tự quyết định có gọi công cụ hay không.
+// Offline mode: NOT a real model. It returns exactly the SHAPE of the API response when tools are involved
+// (a tool_use block, stop_reason "tool_use"), following a script for a few sample questions, so you can run the code
+// without a key. The wording of a real model differs every time, and it decides by itself whether to call a tool.
 import type Anthropic from "@anthropic-ai/sdk";
 
-export type PhanHoi = Pick<Anthropic.Message, "content" | "stop_reason"> & { inputTokens: number; outputTokens: number };
+export type Response = Pick<Anthropic.Message, "content" | "stop_reason"> & { inputTokens: number; outputTokens: number };
 
-let dem = 0;
-function goiCongCu(name: string, input: Record<string, string>): PhanHoi {
-  dem += 1;
-  const block = { type: "tool_use", id: `toolu_offline_${dem}`, name, input } as Anthropic.ToolUseBlock;
+let counter = 0;
+function callTool(name: string, input: Record<string, string>): Response {
+  counter += 1;
+  const block = { type: "tool_use", id: `toolu_offline_${counter}`, name, input } as Anthropic.ToolUseBlock;
   return { content: [block], stop_reason: "tool_use", inputTokens: 0, outputTokens: 0 };
 }
 
-function traLoi(text: string): PhanHoi {
+function answer(text: string): Response {
   return { content: [{ type: "text", text } as Anthropic.TextBlock], stop_reason: "end_turn", inputTokens: 0, outputTokens: 0 };
 }
 
-function dongCo(system: string, tuKhoa: RegExp): string | undefined {
-  return system.split("\n").find((dong) => tuKhoa.test(dong));
+function findLine(system: string, keyword: RegExp): string | undefined {
+  return system.split("\n").find((line) => keyword.test(line));
 }
 
-export function moHinhOffline(system: string, messages: Anthropic.MessageParam[]): PhanHoi {
-  const cauHoi = String(messages[0].content).toLowerCase();
-  const cuoi = messages.at(-1)!;
+export function offlineModel(system: string, messages: Anthropic.MessageParam[]): Response {
+  const question = String(messages[0].content).toLowerCase();
+  const last = messages.at(-1)!;
 
-  // Lượt đầu: chỉ có câu hỏi của khách.
-  if (typeof cuoi.content === "string") {
-    const ma = cauHoi.match(/\b\d{4}\b/)?.[0];
-    if (ma) return goiCongCu("xem_don", { ma_don: ma });
-    const sdt = cauHoi.match(/\b0\d{9}\b/)?.[0];
-    if (sdt) return goiCongCu("tim_don_theo_sdt", { so_dien_thoai: sdt });
-    if (/giờ|mở cửa/.test(cauHoi)) return traLoi(`Dạ, ${(dongCo(system, /mở cửa từ/) ?? "").replace("Mộc mở", "quán mở")}`);
-    return traLoi("Dạ Mộc chưa có thông tin này ạ.");
+  // First turn: there is only the customer's question.
+  if (typeof last.content === "string") {
+    const orderId = question.match(/\b\d{4}\b/)?.[0];
+    if (orderId) return callTool("get_order", { order_id: orderId });
+    const phone = question.match(/\b0\d{9}\b/)?.[0];
+    if (phone) return callTool("find_order_by_phone", { phone_number: phone });
+    if (/giờ|mở cửa/.test(question)) return answer(`Dạ, ${(findLine(system, /mở cửa từ/) ?? "").replace("Mộc mở", "quán mở")}`);
+    return answer("Dạ Mộc chưa có thông tin này ạ.");
   }
 
-  // Lượt sau: code của mình gửi lại kết quả công cụ (trong một tin nhắn vai "user").
-  const ketQua = (cuoi.content as Anthropic.ToolResultBlockParam[]).find((b) => b.type === "tool_result")!;
-  const noiDung = String(ketQua.content);
-  if (ketQua.is_error) {
-    return traLoi(`Dạ Mộc chưa tìm thấy đơn này (${noiDung.replace(/\.$/, "")}). Bạn kiểm tra lại mã đơn hoặc gửi Mộc số điện thoại đặt hàng nhé!`);
+  // Later turn: our code sent the tool result back (in a message with role "user").
+  const results = (last.content as Anthropic.ToolResultBlockParam[]).find((b) => b.type === "tool_result")!;
+  const content = String(results.content);
+  if (results.is_error) {
+    return answer(`Dạ Mộc chưa tìm thấy đơn này (${content.replace(/\.$/, "")}). Bạn kiểm tra lại mã đơn hoặc gửi Mộc số điện thoại đặt hàng nhé!`);
   }
-  const don = JSON.parse(noiDung) as { ma_don: string; mon?: string[]; trang_thai?: string; dat_luc?: string };
-  // Mới có mã đơn mà khách hỏi trạng thái: cần gọi thêm xem_don.
-  if (!don.trang_thai) return goiCongCu("xem_don", { ma_don: don.ma_don });
-  return traLoi(`Dạ đơn ${don.ma_don} (${don.mon!.join(", ")}) bạn đặt ${don.dat_luc} hiện vẫn ${don.trang_thai}, chưa giao ạ. Mộc sẽ báo bạn ngay khi đơn lên đường nhé!`);
+  const order = JSON.parse(content) as { order_id: string; items?: string[]; status?: string; placed_at?: string };
+  // There is an order code, and the customer asks about the status: we need to call get_order as well.
+  if (!order.status) return callTool("get_order", { order_id: order.order_id });
+  return answer(`Dạ đơn ${order.order_id} (${order.items!.join(", ")}) bạn đặt ${order.placed_at} hiện vẫn ${order.status}, chưa giao ạ. Mộc sẽ báo bạn ngay khi đơn lên đường nhé!`);
 }

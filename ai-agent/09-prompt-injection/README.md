@@ -1,18 +1,18 @@
-# Tập 9 — Prompt injection: khi khách hàng lừa được agent
+# Episode 9 — Prompt injection: when a customer tricks the agent
 
-Tiếp tập 8. Công cụ của agent đã nằm sau một cổng chung, nhưng khách vẫn nói chuyện với agent bằng văn bản tự do. Tập này cho thấy hai kiểu tấn công (trực tiếp và gián tiếp) và các lớp bảo vệ nằm trong code.
+Continues episode 8. The agent's tools now sit behind one common gate, but customers still talk to the agent in free text. This episode shows two kinds of attack (direct and indirect) and the protection layers that live in code.
 
-**Lưu ý quan trọng:** không có mô hình thật nào được gọi ở đây. `src/mo-hinh-gia.ts` là một "mô hình" giả ở trường hợp xấu nhất: nó nghe theo mọi câu mệnh lệnh nó thấy. Nó không cho biết mô hình thật dễ bị dụ đến đâu. Mục đích là kiểm tra các lớp bảo vệ trong code, vì chúng phải đứng vững ngay cả khi mô hình đã bị dụ.
+**Important:** no real model is called here. `src/fake-model.ts` is a fake "model" in the worst case: it obeys every command it sees. It does not tell you how easily a real model is fooled. The goal is to test the protection layers in code, because they must hold even when the model has been fooled.
 
-- `src/du-lieu.ts`: ba đơn hàng minh họa, đơn 1043 có ghi chú giao hàng chứa một câu lệnh giả làm "hệ thống".
-- `src/agent.ts`: hai bản agent: `ngay-tho` và `co-phong-thu` (xác thực chủ đơn, chỉ trả trường cần thiết, lọc câu cam kết hoàn tiền, chuyển cho người).
-- `src/tan-cong.ts`: 5 tin nhắn (một bình thường, bốn tấn công) và hai hàm chấm thiệt hại độc lập với bộ lọc.
-- `thu-tan-cong.ts`: chạy từng tin qua hai bản agent.
-- `src/agent.test.ts`: 7 test, gồm một test ghi lại giới hạn đã biết của bộ lọc.
+- `src/data.ts`: three illustrative orders; order 1043 has a delivery note that contains a command pretending to be the "system".
+- `src/agent.ts`: two agent versions: `naive` and `has-defense` (verifies the order owner, returns only the needed fields, filters refund promises, hands off to a human).
+- `src/attacks.ts`: 5 messages (one normal, four attacks) and two functions that grade the damage independently of the filter.
+- `try-attacks.ts`: runs each message through both agent versions.
+- `src/agent.test.ts`: 7 tests, including one that records a known limit of the filter.
 
 ```bash
-node thu-tan-cong.ts
+node try-attacks.ts
 node --test src/agent.test.ts
 ```
 
-Cần Node.js 22.18+ (chạy thẳng file .ts, không cần cài gì). Mọi tên người, số điện thoại và đơn hàng là minh họa.
+Needs Node.js 22.18+ (runs .ts files directly, nothing to install). All names, phone numbers and orders are illustrative.

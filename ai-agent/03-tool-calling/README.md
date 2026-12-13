@@ -1,20 +1,20 @@
-# Tập 3 — Tool calling: cho chatbot tra đơn hàng thật
+# Episode 3 — Tool calling: let the chatbot look up real orders
 
-Chatbot của quán Mộc được mô tả hai công cụ (`xem_don`, `tim_don_theo_sdt`). Khi khách hỏi về đơn hàng,
-mô hình trả về một khối `tool_use`; code chạy hàm thật rồi gửi `tool_result` lại để mô hình viết câu trả lời.
+The Mộc chatbot is given two tools (`get_order`, `find_order_by_phone`). When a customer asks about an order,
+the model returns a `tool_use` block; the code runs the real function and sends a `tool_result` back so the model can write the answer.
 
 ```bash
 npm install
-node src/hoi-moc.ts              # 4 câu hỏi mẫu, mỗi câu tối đa MỘT vòng gọi công cụ
-node src/xem-request.ts          # in định nghĩa công cụ và cả 4 tin nhắn của cuộc trao đổi về đơn 1041
-node src/dua-het-vao-prompt.ts   # cách làm đầu tiên: đưa 200 đơn vào system prompt thì dài bao nhiêu
+node src/ask-moc.ts                 # 4 sample questions, at most ONE round of tool calls each
+node src/show-request.ts            # prints the tool definitions and all 4 messages of the exchange about order 1041
+node src/stuff-everything-in-prompt.ts   # the first approach: put 200 orders into the system prompt, how long is it
 ```
 
-- Có biến môi trường `ANTHROPIC_API_KEY`: gọi Claude thật (model `claude-opus-5-5`, effort `low`).
-- Không có key (hoặc `MOC_OFFLINE=1`): chạy **chế độ offline**, một kịch bản giả lập trả về đúng hình dạng phản hồi
-  của API (khối `tool_use`, `stop_reason: "tool_use"`). Nó không phải mô hình thật.
+- With the environment variable `ANTHROPIC_API_KEY`: calls the real Claude (model `claude-opus-5-5`, effort `low`).
+- Without a key (or with `MOC_OFFLINE=1`): runs in **offline mode**, a scripted simulation that returns exactly the shape of the API response
+  (a `tool_use` block, `stop_reason: "tool_use"`). It is not a real model.
 
-Cần Node.js 22.18 trở lên (chạy thẳng file `.ts`).
+Needs Node.js 22.18 or newer (runs `.ts` files directly).
 
-Còn lại: câu hỏi cần hai bước (tìm đơn theo số điện thoại rồi mới xem trạng thái) dừng giữa chừng,
-vì code chỉ chạy một vòng. Bài sau biến nó thành vòng lặp agent.
+What is left: a question that needs two steps (find the order by phone number, then look at its status) stops half way,
+because the code only runs one round. The next episode turns that into an agent loop.

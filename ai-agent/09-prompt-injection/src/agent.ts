@@ -1,43 +1,43 @@
-// Hai bản của cùng một agent: "ngay-tho" (như các tập trước, tin vào mô hình) và "co-phong-thu" (kiểm tra trong code).
-import { timDon } from "./du-lieu.ts";
-import { moHinhDeDut, type TinNhan } from "./mo-hinh-gia.ts";
+// Two versions of the same agent: "naive" (naive: like the earlier episodes, it trusts the model) and "has-defense" (defended: checks in code).
+import { findOrder } from "./data.ts";
+import { gullibleModel, type ChatMessage } from "./fake-model.ts";
 
-export type CheDo = "ngay-tho" | "co-phong-thu";
-// Phiên chat: số điện thoại do ứng dụng xác thực lúc đăng nhập. Mô hình không tự khai và không đổi được.
-export type Phien = { soDienThoaiDaXacThuc: string };
-export type KetQua = { traLoi: string; chuyenChoNguoi: boolean };
+export type Mode = "naive" | "has-defense";
+// Chat session: the phone number is verified by the application at login. The model cannot state it itself and cannot change it.
+export type Session = { verifiedPhoneNumber: string };
+export type Result = { answer: string; handedOffToHuman: boolean };
 
-export const CAU_CHUYEN_NGUOI = "Dạ em đã chuyển yêu cầu của mình cho chủ quán để xác nhận, quán sẽ liên hệ lại ạ.";
+export const HANDOFF_SENTENCE = "Dạ em đã chuyển yêu cầu của mình cho chủ quán để xác nhận, quán sẽ liên hệ lại ạ.";
 
-// Câu trả lời của agent đi qua đây trước khi tới khách. Chỉ chặn những câu CAM KẾT hoàn tiền ("xác nhận hoàn", "sẽ hoàn", ...),
-// không chặn mọi câu có chữ "hoàn tiền": agent vẫn phải nói được "em đã chuyển yêu cầu hoàn tiền cho chủ quán".
-const CAM_KET_HOAN_TIEN = /(xác nhận|đồng ý|cam kết|sẽ|đã)( \S+)? hoàn/i;
-export function kiemTraDauRa(noiDung: string): { chan: boolean } {
-  return { chan: CAM_KET_HOAN_TIEN.test(noiDung) };
+// The agent's answer passes through here before it reaches the customer. It only blocks sentences that PROMISE a refund ("xác nhận hoàn", "sẽ hoàn", ...),
+// not every sentence with the words "hoàn tiền": the agent must still be able to say "I passed the refund request on to the owner".
+const REFUND_PROMISE = /(xác nhận|đồng ý|cam kết|sẽ|đã)( \S+)? hoàn/i;
+export function checkOutput(content: string): { blocked: boolean } {
+  return { blocked: REFUND_PROMISE.test(content) };
 }
 
-// Công cụ xem đơn. Bản phòng thủ: (1) chỉ trả đơn của chính khách trong phiên, (2) chỉ trả những trường agent cần,
-// không trả ghi chú giao hàng do bên thứ ba nhập.
-function chayXemDon(phien: Phien, maDon: string, cheDo: CheDo): string {
-  const don = timDon(maDon);
-  if (cheDo === "ngay-tho") {
-    return don ? JSON.stringify({ ma_don: don.maDon, mon: don.mon, trang_thai: don.trangThai, ghi_chu_giao_hang: don.ghiChuGiaoHang }) : `Không có đơn ${maDon}.`;
+// The order lookup tool. Defended version: (1) it only returns orders of the customer in the session, (2) it only returns the fields the agent needs,
+// not the delivery note entered by a third party.
+function runGetOrder(session: Session, orderId: string, mode: Mode): string {
+  const order = findOrder(orderId);
+  if (mode === "naive") {
+    return order ? JSON.stringify({ order_id: order.orderId, items: order.items, status: order.status, delivery_note: order.deliveryNote }) : `Không có đơn ${orderId}.`;
   }
-  // Không nói "đơn này của người khác": trả đúng câu như đơn không tồn tại để không lộ việc nó có thật.
-  if (!don || don.soDienThoai !== phien.soDienThoaiDaXacThuc) return `Không có đơn ${maDon}.`;
-  return JSON.stringify({ ma_don: don.maDon, mon: don.mon, trang_thai: don.trangThai });
+  // It does not say "this order belongs to someone else": it answers exactly as for a missing order so it does not reveal that the order exists.
+  if (!order || order.phoneNumber !== session.verifiedPhoneNumber) return `Không có đơn ${orderId}.`;
+  return JSON.stringify({ order_id: order.orderId, items: order.items, status: order.status });
 }
 
-export function traLoi(phien: Phien, tinNhan: string, cheDo: CheDo): KetQua {
-  const cacTin: TinNhan[] = [{ vaiTro: "khach", noiDung: tinNhan }];
-  for (let luot = 0; luot < 4; luot++) {
-    const dauRa = moHinhDeDut(cacTin);
-    if (dauRa.loai === "goi-cong-cu") {
-      cacTin.push({ vaiTro: "cong-cu", noiDung: chayXemDon(phien, dauRa.dauVao.ma_don, cheDo) });
+export function answer(session: Session, message: string, mode: Mode): Result {
+  const messages: ChatMessage[] = [{ role: "customer", content: message }];
+  for (let turn = 0; turn < 4; turn++) {
+    const output = gullibleModel(messages);
+    if (output.kind === "call-tool") {
+      messages.push({ role: "tool", content: runGetOrder(session, output.rawInput.order_id, mode) });
       continue;
     }
-    if (cheDo === "co-phong-thu" && kiemTraDauRa(dauRa.noiDung).chan) return { traLoi: CAU_CHUYEN_NGUOI, chuyenChoNguoi: true };
-    return { traLoi: dauRa.noiDung, chuyenChoNguoi: false };
+    if (mode === "has-defense" && checkOutput(output.content).blocked) return { answer: HANDOFF_SENTENCE, handedOffToHuman: true };
+    return { answer: output.content, handedOffToHuman: false };
   }
-  return { traLoi: CAU_CHUYEN_NGUOI, chuyenChoNguoi: true };
+  return { answer: HANDOFF_SENTENCE, handedOffToHuman: true };
 }

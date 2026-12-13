@@ -1,10 +1,10 @@
-import { KhungChat } from "./khung-chat.js";
+import { ChatBox } from "./chat-box.js";
 
-export default function Trang() {
+export default function Page() {
   return (
     <main>
       <h1>Trợ lý quán Mộc</h1>
-      <KhungChat />
+      <ChatBox />
     </main>
   );
 }
