@@ -1,0 +1,95 @@
+=== 1. OFFSET without an index on created_at: every page sorts all 1,000,000 rows ===
+--- OFFSET 0
+Buffers: shared hit=9432
+Sort Method: top-N heapsort  Memory: 27kB
+Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+Worker 1:  Sort Method: top-N heapsort  Memory: 27kB
+->  Parallel Seq Scan on orders  (cost=0.00..13512.67 rows=416667 width=30) (actual time=0.016..33.679 rows=333333 loops=3)
+Execution Time: 87.811 ms
+--- OFFSET 100000
+Buffers: shared hit=9432, temp read=1694 written=5407
+Sort Method: external merge  Disk: 13984kB
+Worker 0:  Sort Method: external merge  Disk: 12744kB
+Worker 1:  Sort Method: external merge  Disk: 16360kB
+->  Parallel Seq Scan on orders  (cost=0.00..13512.67 rows=416667 width=30) (actual time=0.012..30.196 rows=333333 loops=3)
+Execution Time: 122.544 ms
+--- OFFSET 900000
+Buffers: shared hit=9352, temp read=10320 written=10790
+Sort Method: external merge  Disk: 43072kB
+->  Seq Scan on orders  (cost=0.00..19346.00 rows=1000000 width=30) (actual time=0.034..72.107 rows=1000000 loops=1)
+Execution Time: 439.193 ms
+
+=== 2. Add the index that matches the ORDER BY, then OFFSET again ===
+--- OFFSET 0
+Buffers: shared hit=5
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.026..0.028 rows=20 loops=1)
+Execution Time: 0.045 ms
+--- OFFSET 1000
+Buffers: shared hit=17
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.025..0.132 rows=1020 loops=1)
+Execution Time: 0.173 ms
+--- OFFSET 10000
+Buffers: shared hit=136
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.031..1.232 rows=10020 loops=1)
+Execution Time: 1.528 ms
+--- OFFSET 100000
+Buffers: shared hit=49687
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.025..17.289 rows=100020 loops=1)
+Execution Time: 20.050 ms
+--- OFFSET 500000
+Buffers: shared hit=451219
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.027..98.084 rows=500020 loops=1)
+Execution Time: 111.128 ms
+--- OFFSET 900000
+Buffers: shared hit=852752
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.029..165.743 rows=900020 loops=1)
+Execution Time: 188.983 ms
+
+=== 3. Keyset: remember the last row of the previous page (created_at, id) ===
+--- first page (no cursor)
+Buffers: shared hit=5
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..64862.70 rows=1000000 width=29) (actual time=0.026..0.029 rows=20 loops=1)
+Execution Time: 0.047 ms
+--- page after row 1000: cursor = (2026-12-31 07:20:00, 524600)
+Buffers: shared hit=4
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..67326.84 rows=998925 width=29) (actual time=0.020..0.022 rows=20 loops=1)
+Execution Time: 0.047 ms
+--- page after row 10000: cursor = (2026-12-25 01:20:00, 515600)
+Buffers: shared hit=4
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..67000.80 rows=989288 width=29) (actual time=0.019..0.021 rows=20 loops=1)
+Execution Time: 0.046 ms
+--- page after row 100000: cursor = (2026-11-09 12:00:00, 975600)
+Buffers: shared hit=23
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..63919.70 rows=898294 width=29) (actual time=0.039..0.049 rows=20 loops=1)
+Execution Time: 0.076 ms
+--- page after row 500000: cursor = (2026-06-23 14:40:00, 775600)
+Buffers: shared hit=23
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..50327.40 rows=497097 width=29) (actual time=0.030..0.034 rows=20 loops=1)
+Execution Time: 0.060 ms
+--- page after row 900000: cursor = (2026-02-04 17:20:00, 575600)
+Buffers: shared hit=23
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..36823.56 rows=98520 width=29) (actual time=0.034..0.041 rows=20 loops=1)
+Execution Time: 0.078 ms
+
+=== 4. Ties: created_at alone is not a unique cursor ===
+rows: 1000000, distinct created_at: 525600
+NOTICE:  the real first 10500 rows below 1 June 2026, missed by the walk with created_at only: 477 rows
+NOTICE:  the same, for the walk with (created_at, id): 0 rows
+
+=== 5. Covering index: the query reads only id, status, total, created_at ===
+--- index (created_at DESC, id DESC): the plan still visits the table for status and total
+Buffers: shared hit=204
+->  Index Scan using idx_orders_created_id on orders  (cost=0.42..48182.48 rows=433826 width=29) (actual time=0.030..0.069 rows=200 loops=1)
+Execution Time: 0.107 ms
+index (created_at DESC, id DESC): 30 MB
+--- index (created_at DESC, id DESC) INCLUDE (status, total), after VACUUM
+Buffers: shared hit=5
+->  Index Only Scan using idx_orders_covering on orders  (cost=0.42..18663.03 rows=436263 width=29) (actual time=0.032..0.049 rows=200 loops=1)
+Heap Fetches: 0
+Execution Time: 0.093 ms
+--- asking for one more column (customer_name) breaks the covering
+Buffers: shared hit=204
+->  Index Scan using idx_orders_covering on orders  (cost=0.42..52688.71 rows=436263 width=42) (actual time=0.029..0.120 rows=200 loops=1)
+Execution Time: 0.168 ms
+--- index size
+table: 73 MB, covering index: 49 MB

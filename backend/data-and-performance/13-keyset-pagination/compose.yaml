@@ -1,0 +1,13 @@
+# PostgreSQL 17 with 1,000,000 orders (same data as part 12). Port 5445. Docker is the only requirement.
+services:
+  db:
+    image: postgres:17
+    container_name: moc-keyset-db
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: moc-dev
+    ports:
+      - "5445:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
