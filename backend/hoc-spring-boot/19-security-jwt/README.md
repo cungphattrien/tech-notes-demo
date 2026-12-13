@@ -1,19 +1,19 @@
-# Tập 19: Spring Security và JWT, đăng nhập cho API đơn hàng
+# Episode 19: Spring Security and JWT, login for the order API
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 18 (`../18-proxy-aop/`, Spring Boot 4.1.2, Spring Security 7.1.2). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 18 (`../18-proxy-aop/`, Spring Boot 4.1.2, Spring Security 7.1.2). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 18
+## Changes from episode 18
 
-- `pom.xml`: `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server` (Spring Boot 3 gọi là `spring-boot-starter-oauth2-resource-server`), `spring-boot-starter-security-test`.
-- Migration `V5__nguoi_dung.sql` (bảng `users`); dữ liệu mẫu `V5_1__nguoi_dung_mau.sql` (chỉ dev và test): tài khoản `thu-ngan`, mật khẩu `moc-dev-123`, lưu dạng `{bcrypt}...`.
-- Package `baomat/`: `TaiKhoan`, `TaiKhoanRepository`, `TaiKhoanService` (UserDetailsService), `BaoMatConfig` (SecurityFilterChain, PasswordEncoder, AuthenticationManager, JwtEncoder và JwtDecoder HS256, lệch đồng hồ 5 giây, kiểm issuer), `TokenService`, `AuthController` (`POST /auth/login`), `JwtProperties` (`moc.jwt.*`).
-- `XuLyLoiToanCuc`: `AuthenticationException` trả 401 với cùng một câu cho sai mật khẩu và không có tài khoản.
-- `ThoiGianFilter`: `@Order(HIGHEST_PRECEDENCE)` để chạy trước Spring Security (request 401 vẫn có log và X-Request-Id).
-- Test: `BaoMatTest` (7 test, luồng JWT thật); các test MockMvc cũ thêm `@WithMockUser`; `FlywayMigrationTest` thêm phiên bản 5 và 5.1.
+- `pom.xml`: `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server` (Spring Boot 3 called it `spring-boot-starter-oauth2-resource-server`), `spring-boot-starter-security-test`.
+- Migration `V5__users.sql` (the `users` table); sample data `V5_1__sample_users.sql` (dev and test only): the account `cashier`, password `moc-dev-123`, stored as `{bcrypt}...`.
+- Package `security/`: `Account`, `AccountRepository`, `AccountService` (UserDetailsService), `SecurityConfig` (SecurityFilterChain, PasswordEncoder, AuthenticationManager, JwtEncoder and JwtDecoder HS256, 5 second clock skew, issuer check), `TokenService`, `AuthController` (`POST /auth/login`), `JwtProperties` (`moc.jwt.*`).
+- `GlobalExceptionHandler`: `AuthenticationException` returns 401 with the same sentence for a wrong password and for no such account.
+- `TimingFilter`: `@Order(HIGHEST_PRECEDENCE)` so it runs before Spring Security (a 401 request still has a log line and X-Request-Id).
+- Test: `SecurityTest` (7 tests, the real JWT flow); the old MockMvc tests gain `@WithMockUser`; `FlywayMigrationTest` adds versions 5 and 5.1.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
@@ -22,8 +22,8 @@ mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 curl -i localhost:8081/orders/2                                   # 401
 curl -X POST localhost:8081/auth/login -H "Content-Type: application/json" \
-  -d '{"username":"thu-ngan","password":"moc-dev-123"}'           # {"accessToken":"eyJ...","tokenType":"Bearer","expiresIn":900}
+  -d '{"username":"cashier","password":"moc-dev-123"}'           # {"accessToken":"eyJ...","tokenType":"Bearer","expiresIn":900}
 curl localhost:8081/orders/2 -H "Authorization: Bearer eyJ..."   # 200
 ```
 
-Khóa ký JWT lấy từ biến môi trường `JWT_SECRET`. Giá trị mặc định trong `application.yml` chỉ dành cho máy dev và đã công khai; máy chủ thật phải đặt khóa riêng (`openssl rand -base64 32`).
+The JWT signing key comes from the environment variable `JWT_SECRET`. The default value in `application.yml` is only for the dev machine and is already public; a real server must set its own key (`openssl rand -base64 32`).

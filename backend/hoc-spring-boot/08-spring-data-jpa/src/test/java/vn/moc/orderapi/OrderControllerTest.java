@@ -18,16 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@Transactional // mỗi test chạy trong một transaction và được rollback, nên dữ liệu mẫu luôn như cũ
+@Transactional // each test runs in a transaction that is rolled back, so the sample data is always the same
 class OrderControllerTest {
 
     @Autowired
     MockMvc mockMvc;
 
     @Test
-    void timDonTheoTenKhach() throws Exception {
-        // Dữ liệu mẫu: Lan có đơn 1 và đơn 5
-        mockMvc.perform(get("/orders").param("khach", "Lan"))
+    void findOrdersByCustomerName() throws Exception {
+        // Sample data: Lan has orders 1 and 5
+        mockMvc.perform(get("/orders").param("customer", "Lan"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(1))
@@ -35,20 +35,20 @@ class OrderControllerTest {
     }
 
     @Test
-    void datMonLayGiaHienTaiVaDonCuGiuGiaCu() throws Exception {
-        // Trà đào (món 3) lên giá 49.000
+    void placeOrderTakesCurrentPriceWhileOldOrderKeepsOldPrice() throws Exception {
+        // Trà đào (item 3) goes up to 49,000
         mockMvc.perform(put("/menu/3").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Trà đào\",\"price\":49000}"))
                 .andExpect(status().isOk());
 
-        // Đơn mới dùng giá mới
+        // The new order uses the new price
         mockMvc.perform(post("/orders").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerName\":\"Mai\",\"lines\":[{\"menuItemId\":3,\"quantity\":2}]}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lines[0].unitPrice").value(49000))
                 .andExpect(jsonPath("$.total").value(98000));
 
-        // Đơn cũ số 3 của Mai vẫn giữ giá lúc đặt
+        // Mai's old order number 3 keeps the price from when it was placed
         mockMvc.perform(get("/orders/3"))
                 .andExpect(jsonPath("$.lines[0].unitPrice").value(45000))
                 .andExpect(jsonPath("$.total").value(170000));

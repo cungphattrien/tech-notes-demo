@@ -1,33 +1,33 @@
-# Tập 6: Spring MVC, DispatcherServlet xử lý một request thế nào
+# Episode 6: Spring MVC, how DispatcherServlet handles a request
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 5 (`../05-auto-configuration/`, Spring Boot 4.1.2, Java 25). Dữ liệu quán Mộc là minh họa, xem `../../DOMAIN.md`.
+Continues the `order-api` of episode 5 (`../05-auto-configuration/`, Spring Boot 4.1.2, Java 25). The Mộc shop data is sample data, see `../../DOMAIN.md`.
 
-## Thay đổi so với tập 5
+## Changes from episode 5
 
-- `ThoiGianFilter`: một Servlet filter, đứng trước DispatcherServlet, in lúc request vào và ra kèm thời gian.
-- `GhiRequestInterceptor` và `WebConfig`: một `HandlerInterceptor` bên trong Spring MVC, đăng ký cho `/menu/**` và `/giam-gia`.
-- `DuongDiController`: `GET /duong-di` trả về ngăn xếp lời gọi từ Tomcat tới controller.
-- `src/test/.../MenuControllerTest.java`: test bằng MockMvc cho các mã 200, 404, 400 và 406.
+- `TimingFilter`: a Servlet filter in front of DispatcherServlet that prints when a request comes in and goes out, with the time.
+- `RequestLogInterceptor` and `WebConfig`: a `HandlerInterceptor` inside Spring MVC, registered for `/menu/**` and `/discount`.
+- `PathController`: `GET /path` returns the call stack from Tomcat to the controller.
+- `src/test/.../MenuControllerTest.java`: MockMvc tests for the statuses 200, 404, 400 and 406.
 
-Filter và interceptor in bằng `System.out.println` cho dễ thấy; cách ghi log đúng nghĩa là chủ đề của bài sau.
+The filter and interceptor print with `System.out.println` to be easy to see; proper logging is the topic of the next lesson.
 
-## Cần gì
+## Requirements
 
-JDK 17 trở lên (đã thử với Eclipse Temurin 25.0.5), Maven 3.9 trở lên hoặc `./mvnw` (đã thử với Maven 3.10.1).
+JDK 17 or later (tried with Eclipse Temurin 25.0.5), Maven 3.9 or later or `./mvnw` (tried with Maven 3.10.1).
 
-## Chạy
+## Run
 
 ```bash
-mvn test                      # 5 test: 4 của MenuControllerTest, 1 contextLoads
+mvn test                      # 5 tests: 4 in MenuControllerTest, 1 contextLoads
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --logging.level.org.springframework.web=DEBUG
 
 curl -i localhost:8080/menu/3                              # 200
-curl -i localhost:8080/menu/99                             # 404, controller trả notFound
-curl -i localhost:8080/menu/abc                            # 400, không đổi được "abc" thành long
-curl -i localhost:8080/khong-co                            # 404, không có handler nào
-curl -i -H "Accept: application/xml" localhost:8080/menu/3 # 406, không có converter cho XML
-curl localhost:8080/duong-di                               # ngăn xếp lời gọi
+curl -i localhost:8080/menu/99                             # 404, the controller returns notFound
+curl -i localhost:8080/menu/abc                            # 400, "abc" cannot be converted to long
+curl -i localhost:8080/does-not-exist                      # 404, no handler at all
+curl -i -H "Accept: application/xml" localhost:8080/menu/3 # 406, no converter for XML
+curl localhost:8080/path                                   # the call stack
 ```

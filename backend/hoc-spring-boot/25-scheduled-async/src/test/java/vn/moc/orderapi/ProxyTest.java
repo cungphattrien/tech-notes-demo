@@ -8,14 +8,14 @@ import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import vn.moc.orderapi.dto.DtoMapper;
 
-// Bean nào trong order-api là proxy, và proxy loại gì.
-class ProxyTest extends KiemThuTichHop {
+// Which beans in order-api are proxies, and what kind of proxy.
+class ProxyTest extends IntegrationTestBase {
 
     @Autowired
     OrderService orderService;
 
     @Autowired
-    NhatKyService nhatKyService;
+    EventLogService eventLogService;
 
     @Autowired
     DtoMapper dtoMapper;
@@ -24,23 +24,23 @@ class ProxyTest extends KiemThuTichHop {
     OrderRepository orderRepository;
 
     static String moTa(Object bean) {
-        String loai = AopUtils.isCglibProxy(bean) ? "proxy CGLIB (lop con)"
-                : AopUtils.isJdkDynamicProxy(bean) ? "proxy JDK (cai interface)" : "khong phai proxy";
-        return bean.getClass().getName() + " | " + loai
-                + " | lop cha: " + bean.getClass().getSuperclass().getSimpleName()
+        String kind = AopUtils.isCglibProxy(bean) ? "CGLIB proxy (subclass)"
+                : AopUtils.isJdkDynamicProxy(bean) ? "JDK proxy (implements the interface)" : "not a proxy";
+        return bean.getClass().getName() + " | " + kind
+                + " | superclass: " + bean.getClass().getSuperclass().getSimpleName()
                 + " | interface: " + Arrays.stream(bean.getClass().getInterfaces()).map(Class::getSimpleName).toList();
     }
 
     @Test
-    void inLoaiProxyCuaCacBean() {
+    void printProxyKindOfBeans() {
         System.out.println("===== orderService:    " + moTa(orderService));
-        System.out.println("===== nhatKyService:   " + moTa(nhatKyService));
+        System.out.println("===== eventLogService: " + moTa(eventLogService));
         System.out.println("===== dtoMapper:       " + moTa(dtoMapper));
         System.out.println("===== orderRepository: " + moTa(orderRepository));
 
-        assertThat(AopUtils.isCglibProxy(orderService)).isTrue();         // có @Transactional và @DoThoiGian
+        assertThat(AopUtils.isCglibProxy(orderService)).isTrue();         // has @Transactional and @Timed
         assertThat(AopUtils.getTargetClass(orderService)).isEqualTo(OrderService.class);
-        assertThat(AopUtils.isAopProxy(dtoMapper)).isFalse();             // không có annotation nào cần proxy
-        assertThat(AopUtils.isJdkDynamicProxy(orderRepository)).isTrue(); // repository chỉ là một interface
+        assertThat(AopUtils.isAopProxy(dtoMapper)).isFalse();             // no annotation that needs a proxy
+        assertThat(AopUtils.isJdkDynamicProxy(orderRepository)).isTrue(); // the repository is only an interface
     }
 }

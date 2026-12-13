@@ -1,22 +1,22 @@
-# Tập 23: Unit test Spring Boot với Mockito và MockMvc
+# Episode 23: Spring Boot unit tests with Mockito and MockMvc
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 22 (`../22-specification-auditing/`, Spring Boot 4.1.2, Mockito 5.23). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 22 (`../22-specification-auditing/`, Spring Boot 4.1.2, Mockito 5.23). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 22
+## Changes from episode 22
 
-- `OrderServiceTest`: unit test thuần với Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `verify`, `ArgumentCaptor`, `doThrow`), không Spring, không database. 6 test cho `huyDon` và `datMon`.
-- `OrderControllerWebTest`: test lát cắt `@WebMvcTest(OrderController.class)` với `@MockitoBean` cho service và `JwtDecoder`, `jwt()` của spring-security-test. 6 test: 401 có ProblemDetail, JSON từ service, 404, validation 400, tham số tìm kiếm gom vào `DonTimKiem`, ngày sai định dạng.
-- `BaoMatConfig` tách làm ba: `BaoMatConfig` (chuỗi filter, CORS, đọc vai trò; thêm `@EnableConfigurationProperties(CorsProperties.class)`), `TokenConfig` (khóa, JwtEncoder, JwtDecoder, Clock), `DangNhapConfig` (PasswordEncoder, AuthenticationManager cần database). Test lát cắt chỉ import `BaoMatConfig`.
-- `pom.xml`: nạp Mockito làm Java agent cho Surefire (`maven-dependency-plugin` goal `properties` + `argLine`), bỏ cảnh báo "self-attaching".
-- Tổng 97 test.
+- `OrderServiceTest`: a plain unit test with Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `verify`, `ArgumentCaptor`, `doThrow`), no Spring, no database. 6 tests for `cancelOrder` and `placeOrder`.
+- `OrderControllerWebTest`: a `@WebMvcTest(OrderController.class)` slice test with `@MockitoBean` for the service and `JwtDecoder`, and `jwt()` from spring-security-test. 6 tests: 401 with ProblemDetail, JSON from the service, 404, validation 400, search parameters gathered into `OrderSearch`, a badly formatted date.
+- `SecurityConfig` is split in three: `SecurityConfig` (filter chain, CORS, reading roles; adds `@EnableConfigurationProperties(CorsProperties.class)`), `TokenConfig` (key, JwtEncoder, JwtDecoder, Clock), `LoginConfig` (PasswordEncoder, AuthenticationManager, which needs the database). The slice test imports only `SecurityConfig`.
+- `pom.xml`: loads Mockito as a Java agent for Surefire (the `maven-dependency-plugin` goal `properties` + `argLine`), removing the "self-attaching" warning.
+- 97 tests in total.
 
-## Chạy
+## Run
 
 ```bash
-# Chỉ unit test và test lát cắt: không cần Docker
+# Unit tests and slice tests only: no Docker needed
 mvn test -Dtest='OrderServiceTest,OrderControllerWebTest,DtoMapperTest'
-# Toàn bộ (cần Docker cho Testcontainers)
+# Everything (needs Docker for Testcontainers)
 mvn test        # 97 test
 ```

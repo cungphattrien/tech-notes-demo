@@ -1,11 +1,11 @@
-# PostgreSQL cho máy dev. Bảng do Flyway tạo khi order-api khởi động (src/main/resources/db/migration).
+# PostgreSQL for the dev machine. The tables are created by Flyway when order-api starts (src/main/resources/db/migration).
 services:
   postgres:
     image: postgres:17
     environment:
       POSTGRES_DB: order_api
       POSTGRES_USER: order_api
-      POSTGRES_PASSWORD: order_api_dev   # chỉ dùng trên máy dev
+      POSTGRES_PASSWORD: order_api_dev   # for the dev machine only
     ports:
       - "5432:5432"
     volumes:

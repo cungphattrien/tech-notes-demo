@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-// Persistence context nhìn từ bên trong: mỗi test in ra một mốc, và log SQL (bật ở dưới) cho thấy câu nào chạy lúc nào.
-// TransactionTemplate mở transaction ngay trong test, nên ta thấy rõ ranh giới bắt đầu và kết thúc.
+// The persistence context from the inside: each test prints a marker, and the SQL log (turned on below) shows which statement runs when.
+// TransactionTemplate opens a transaction inside the test, so we see clearly where it starts and ends.
 @SpringBootTest(properties = {
         "spring.jpa.properties.hibernate.generate_statistics=true",
         "logging.level.org.hibernate.SQL=DEBUG",
@@ -36,101 +36,101 @@ class PersistenceContextTest {
     PlatformTransactionManager txManager;
 
     TransactionTemplate tx;
-    TransactionTemplate txChiDoc;
-    Statistics thongKe;
+    TransactionTemplate readOnlyTx;
+    Statistics statistics;
 
     @BeforeEach
-    void chuanBi() {
+    void setUp() {
         tx = new TransactionTemplate(txManager);
-        txChiDoc = new TransactionTemplate(txManager);
-        txChiDoc.setReadOnly(true);
-        thongKe = emf.unwrap(SessionFactory.class).getStatistics();
-        thongKe.clear();
+        readOnlyTx = new TransactionTemplate(txManager);
+        readOnlyTx.setReadOnly(true);
+        statistics = emf.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
     }
 
     static void moc(String ten) {
         System.out.println("===== " + ten);
     }
 
-    // Đọc số lượng thật trong bảng, ở một transaction mới (persistence context mới, không dùng lại object cũ).
-    int soLuongTrongBang(long lineId) {
+    // Read the real quantity in the table, in a new transaction (a new persistence context, not reusing the old object).
+    int quantityInTable(long lineId) {
         return tx.execute(s -> em.find(OrderLine.class, lineId).getQuantity());
     }
 
     @Test
-    void trongMotTransactionTimHaiLanChiMotCauSql() {
-        moc("mot transaction, findById(3) hai lan");
-        boolean cungObject = tx.execute(s -> orders.findById(3L).get() == orders.findById(3L).get());
+    void twoFindsInOneTransactionRunOneSqlStatement() {
+        moc("one transaction, findById(3) twice");
+        boolean sameObject = tx.execute(s -> orders.findById(3L).get() == orders.findById(3L).get());
 
-        assertThat(cungObject).isTrue();
-        assertThat(thongKe.getPrepareStatementCount()).isEqualTo(1);
+        assertThat(sameObject).isTrue();
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
-    void haiTransactionThiHaiCauSqlVaHaiObject() {
-        moc("khong co transaction bao ngoai, findById(3) hai lan");
-        Order a = orders.findById(3L).get();     // mỗi lời gọi repository có transaction riêng
+    void twoTransactionsGiveTwoSqlStatementsAndTwoObjects() {
+        moc("no outer transaction, findById(3) twice");
+        Order a = orders.findById(3L).get();     // each repository call has its own transaction
         Order b = orders.findById(3L).get();
 
         assertThat(a).isNotSameAs(b);
-        assertThat(thongKe.getPrepareStatementCount()).isEqualTo(2);
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
     }
 
     @Test
-    void doiTruongLaDuocGhiKhongCanSave() {
-        moc("doi so luong, khong goi save");
+    void changingFieldIsWrittenWithoutSave() {
+        moc("change quantity, no save call");
         long lineId = tx.execute(s -> {
-            Order don = orders.timDayDu(10L).get();
-            OrderLine dong = don.getLines().get(0);
-            don.doiSoLuong(dong.getId(), dong.getQuantity() + 1);
-            moc("ra khoi lambda: transaction sap commit");
-            return dong.getId();
+            Order order = orders.findFull(10L).get();
+            OrderLine line = order.getLines().get(0);
+            order.changeQuantity(line.getId(), line.getQuantity() + 1);
+            moc("leaving the lambda: the transaction is about to commit");
+            return line.getId();
         });
 
-        assertThat(thongKe.getEntityUpdateCount()).isEqualTo(1);
-        assertThat(soLuongTrongBang(lineId)).isGreaterThan(1);
+        assertThat(statistics.getEntityUpdateCount()).isEqualTo(1);
+        assertThat(quantityInTable(lineId)).isGreaterThan(1);
     }
 
     @Test
-    void ganLaiDungGiaTriCuThiKhongUpdate() {
-        moc("gan lai dung gia tri cu");
+    void assigningSameValueDoesNotUpdate() {
+        moc("assign the same old value again");
         tx.executeWithoutResult(s -> {
-            Order don = orders.timDayDu(11L).get();
-            OrderLine dong = don.getLines().get(0);
-            don.doiSoLuong(dong.getId(), dong.getQuantity());
+            Order order = orders.findFull(11L).get();
+            OrderLine line = order.getLines().get(0);
+            order.changeQuantity(line.getId(), line.getQuantity());
         });
 
-        assertThat(thongKe.getEntityUpdateCount()).isZero();
+        assertThat(statistics.getEntityUpdateCount()).isZero();
     }
 
     @Test
-    void truyVanJpqlTuFlushThayDoiTruoc() {
-        moc("doi so luong thanh 7 roi truy van JPQL");
-        int doc = tx.execute(s -> {
-            Order don = orders.timDayDu(12L).get();
-            long lineId = don.getLines().get(0).getId();
-            don.doiSoLuong(lineId, 7);
-            moc("truoc createQuery");
+    void jpqlQueryFlushesPendingChangesFirst() {
+        moc("change quantity to 7 then run a JPQL query");
+        int read = tx.execute(s -> {
+            Order order = orders.findFull(12L).get();
+            long lineId = order.getLines().get(0).getId();
+            order.changeQuantity(lineId, 7);
+            moc("before createQuery");
             return em.createQuery("select l.quantity from OrderLine l where l.id = :id", Integer.class)
                     .setParameter("id", lineId)
                     .getSingleResult();
         });
 
-        assertThat(doc).isEqualTo(7);    // câu select thấy giá trị mới: update đã chạy trước nó
-        assertThat(thongKe.getFlushCount()).isGreaterThanOrEqualTo(1);
+        assertThat(read).isEqualTo(7);    // the select sees the new value: the update ran before it
+        assertThat(statistics.getFlushCount()).isGreaterThanOrEqualTo(1);
     }
 
     @Test
-    void transactionChiDocBoQuaThayDoi() {
-        moc("transaction readOnly, doi so luong thanh 9");
-        long lineId = txChiDoc.execute(s -> {
-            Order don = orders.timDayDu(13L).get();
-            long id = don.getLines().get(0).getId();
-            don.doiSoLuong(id, 9);
+    void readOnlyTransactionIgnoresChanges() {
+        moc("readOnly transaction, change quantity to 9");
+        long lineId = readOnlyTx.execute(s -> {
+            Order order = orders.findFull(13L).get();
+            long id = order.getLines().get(0).getId();
+            order.changeQuantity(id, 9);
             return id;
         });
 
-        assertThat(thongKe.getEntityUpdateCount()).isZero();
-        assertThat(soLuongTrongBang(lineId)).isNotEqualTo(9);   // thay đổi mất lặng lẽ, không có lỗi nào
+        assertThat(statistics.getEntityUpdateCount()).isZero();
+        assertThat(quantityInTable(lineId)).isNotEqualTo(9);   // the change is lost silently, with no error
     }
 }

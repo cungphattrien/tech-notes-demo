@@ -9,12 +9,12 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Một món trong thực đơn, ứng với một dòng của bảng menu_items.
-// price tính bằng đồng (số nguyên), đúng như backend/DOMAIN.md.
+// One item on the menu, matching one row of the menu_items table.
+// price is in dong (an integer), exactly as in backend/DOMAIN.md.
 @Entity
 @Table(name = "menu_items")
 @Getter                                             // sinh getId(), getName(), getPrice(), getDescription()
-@NoArgsConstructor(access = AccessLevel.PROTECTED)  // constructor rỗng cho Hibernate, không mở cho bên ngoài
+@NoArgsConstructor(access = AccessLevel.PROTECTED)  // empty constructor for Hibernate, not open to the outside
 public class MenuItem {
 
     @Id
@@ -25,7 +25,7 @@ public class MenuItem {
 
     private long price;
 
-    private String description;             // cột thêm bởi migration V2, có thể null
+    private String description;             // column added by migration V2, may be null
 
     public MenuItem(String name, long price, String description) {
         this.name = name;
@@ -33,7 +33,7 @@ public class MenuItem {
         this.description = description;
     }
 
-    public void doiTenVaGia(String name, long price) {
+    public void changeNameAndPrice(String name, long price) {
         this.name = name;
         this.price = price;
     }

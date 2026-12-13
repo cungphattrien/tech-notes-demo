@@ -4,22 +4,22 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/order_api
     username: order_api
-    # Mật khẩu lấy từ biến môi trường DB_PASSWORD; giá trị sau dấu : chỉ dành cho máy dev (compose.yaml)
+    # The password comes from the environment variable DB_PASSWORD; the value after the colon is for the dev machine only (compose.yaml)
     password: ${DB_PASSWORD:order_api_dev}
   jpa:
     hibernate:
-      ddl-auto: validate   # chỉ kiểm entity khớp với bảng có sẵn, không tự tạo hay sửa bảng
-    # Tắt "open in view": kết nối database không còn giữ mở tới lúc viết JSON. Mọi quan hệ LAZY phải được
-    # tải xong trong service (@Transactional) trước khi trả DTO cho controller.
+      ddl-auto: validate   # only check that the entities match the existing tables, never create or change tables
+    # Turn off "open in view": the database connection is no longer held open until the JSON is written. Every LAZY relationship must be
+    # loaded in the service (@Transactional) before the DTO is returned to the controller.
     open-in-view: false
     properties:
-      # Khi cần tải một quan hệ LAZY, Hibernate tải luôn cho tối đa 20 đối tượng cùng loại đang chờ
-      # bằng một câu "where ... in (...)", thay vì mỗi đối tượng một câu: chặn N+1 ở trang danh sách.
+      # When a LAZY relationship must be loaded, Hibernate also loads it for up to 20 waiting objects of the same type
+      # with one "where ... in (...)" statement, instead of one statement per object: stops N+1 on the list page.
       hibernate.default_batch_fetch_size: 20
   mvc:
-    # Phiên bản API (Spring Framework 7). Client gửi header API-Version; không gửi thì dùng 1.0, để client cũ
-    # (chưa biết header này) vẫn nhận đúng định dạng họ đã viết code theo. Danh sách phiên bản được hỗ trợ
-    # tự lấy từ các version = "..." trong controller.
+    # The API version (Spring Framework 7). The client sends the API-Version header; if it sends none, 1.0 is used, so an old client
+    # (that does not know this header yet) still get the format they wrote their code for. The list of supported versions is
+    # taken by itself from the version = "..." in the controllers.
     apiversion:
       use:
         header: API-Version
@@ -27,49 +27,49 @@ spring:
   data:
     web:
       pageable:
-        serialization-mode: via-dto   # JSON của Page có cấu trúc ổn định: content + page
-        max-page-size: 100            # client xin size=100000 cũng chỉ nhận tối đa 100 dòng
+        serialization-mode: via-dto   # the JSON of Page has a stable structure: content + page
+        max-page-size: 100            # a client asking for size=100000 still gets at most 100 rows
 
 server:
   port: 8080
 
-# Quy tắc giảm giá của quán Mộc (xem backend/DOMAIN.md): đơn từ nguong đồng trở lên giảm phan-tram %.
+# The discount rule of the Mộc shop (see backend/DOMAIN.md): orders of at least `threshold` dong get `percent` % off.
 moc:
-  giam-gia:
-    nguong: 100000
-    phan-tram: 10
-  # Access token (JWT, ký HS256). Khóa lấy từ biến môi trường JWT_SECRET; giá trị sau dấu : chỉ dành cho
-  # máy dev, đã công khai trong repo này, nên máy chủ thật BẮT BUỘC phải đặt JWT_SECRET riêng.
-  # Tạo khóa mới: openssl rand -base64 32
+  discount:
+    threshold: 100000
+    percent: 10
+  # Access token (JWT, signed with HS256). The key comes from the environment variable JWT_SECRET; the value after the colon is only for the
+  # dev machine, already public in this repo, so a real server MUST set its own JWT_SECRET.
+  # Create a new key: openssl rand -base64 32
   jwt:
     secret: ${JWT_SECRET:VcFr8cmschy69ZB7//w7e76OIjfDe4TgcEmA3xkpTZU=}
-    thoi-han: 15m
+    expiry: 15m
     issuer: order-api
-    refresh-thoi-han: 7d
-  # Trang web được gọi API từ trình duyệt. Máy dev: trang đặt món chạy bằng Vite ở cổng 5173.
-  # Máy chủ thật đặt bằng biến môi trường MOC_CORS_ALLOWED_ORIGINS (ví dụ https://dat-mon.quanmoc.vn).
+    refresh-expiry: 7d
+  # The web pages allowed to call the API from a browser. Dev machine: the ordering page runs with Vite on port 5173.
+  # A real server sets it with the environment variable MOC_CORS_ALLOWED_ORIGINS (for example https://dat-mon.quanmoc.vn).
   cors:
     allowed-origins: http://localhost:5173
-  # Dịch vụ giao hàng (bài RestClient). Máy dev: chương trình giả lập gia-lap/GiaoHangGiaLap.java ở cổng 9090.
-  giao-hang:
+  # The delivery service (the RestClient lesson). Dev machine: the fake program fake/FakeDelivery.java on port 9090.
+  delivery:
     url: http://localhost:9090
     connect-timeout: 1s
     read-timeout: 2s
-  # Việc nền (bài @Scheduled và @Async). moc.lich.bat=false tắt mọi việc chạy theo lịch.
-  lich:
-    bat: true
-  nhac-don:
-    cho-toi-da: 15m       # đơn mới chờ quá lâu thì nhắc
-    chu-ky: 1m            # bao lâu kiểm một lần
-  don-token:
-    cron: "0 0 3 * * *"   # 3 giờ sáng mỗi ngày, giờ Việt Nam
+  # Background work (the @Scheduled and @Async lesson). moc.schedule.enabled=false turns off every scheduled job.
+  schedule:
+    enabled: true
+  reminder:
+    max-wait: 15m         # remind when a new order has waited too long
+    period: 1m            # how often to check
+  token-cleanup:
+    cron: "0 0 3 * * *"   # 3 a.m. every day, Vietnam time
   email:
-    do-tre: 2s            # email giả lập: mỗi email mất 2 giây
-  # Method có @DoThoiGian chạy lâu hơn ngưỡng này thì DoThoiGianAspect ghi một dòng WARN.
-  do-thoi-gian:
-    nguong-ms: 500
+    delay: 2s             # simulated email: each email takes 2 seconds
+  # A method with @Timed that runs longer than this threshold makes TimedAspect write one WARN line.
+  timed:
+    threshold-ms: 500
 
 logging:
   pattern:
-    # Chèn mã request (đặt trong ThoiGianFilter) vào mỗi dòng log; để trống nếu không có
+    # Put the request id (set in TimingFilter) into each log line; leave empty if there is none
     correlation: "[%X{requestId:-}] "

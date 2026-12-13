@@ -1,41 +1,41 @@
-# Tập 5: Spring Boot auto-configuration, application.yml và profile
+# Episode 5: Spring Boot auto-configuration, application.yml and profiles
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 4 (`../04-spring-ioc-di/`, Spring Boot 4.1.2, Java 25). Quy tắc giảm giá của quán Mộc (dữ liệu minh họa, xem `../../DOMAIN.md`) giờ nằm trong cấu hình thay vì viết cứng trong code.
+Continues the `order-api` of episode 4 (`../04-spring-ioc-di/`, Spring Boot 4.1.2, Java 25). The discount rule of the Mộc shop (sample data, see `../../DOMAIN.md`) now lives in configuration instead of being hardcoded.
 
-## Thay đổi so với tập 4
+## Changes from episode 4
 
-- Bỏ `application.properties` và `InDanhSachBean`; thêm `application.yml`, `application-dev.yml`, `application-prod.yml`.
-- `MocProperties`: gom thiết lập `moc.giam-gia.*` thành một đối tượng có kiểu (`@ConfigurationProperties`).
-- `GiamGiaService` và `GiamGiaController`: `GET /giam-gia?tong=...` trả tiền giảm theo quy tắc đang cấu hình.
-- `JsonDepConfig`: chỉ bật với profile `json-dep`, tự khai báo `JsonMapper` để thấy auto-configuration lùi lại.
+- Removed `application.properties` and `PrintBeanList`; added `application.yml`, `application-dev.yml`, `application-prod.yml`.
+- `MocProperties`: gathers the `moc.discount.*` settings into one typed object (`@ConfigurationProperties`).
+- `DiscountService` and `DiscountController`: `GET /discount?total=...` returns the discount under the configured rule.
+- `PrettyJsonConfig`: active only with the `pretty-json` profile, declares its own `JsonMapper` to show auto-configuration backing off.
 
-## Cần gì
+## Requirements
 
-JDK 17 trở lên (đã thử với Eclipse Temurin 25.0.5), Maven 3.9 hoặc `./mvnw`.
+JDK 17 or later (tried with Eclipse Temurin 25.0.5), Maven 3.9 or `./mvnw`.
 
-## Chạy
+## Run
 
 ```bash
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar
-curl "http://localhost:8080/giam-gia?tong=170000"
+curl "http://localhost:8080/discount?tong=170000"
 
-# profile dev (cổng 8081, giảm 15%)
+# the dev profile (port 8081, 15% off)
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 
-# biến môi trường ghi đè file yml (Linux/macOS/Git Bash)
+# an environment variable overrides the yml file (Linux/macOS/Git Bash)
 MOC_GIAMGIA_PHANTRAM=20 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --server.port=8082
 
-# tham số dòng lệnh ghi đè tất cả
-java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --moc.giam-gia.phan-tram=25
+# a command-line argument overrides everything
+java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --moc.discount.phan-tram=25
 
-# xem báo cáo auto-configuration
+# see the auto-configuration report
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --debug
 
-# JSON in đẹp nhờ bean JsonMapper tự khai báo
+# pretty-printed JSON thanks to the self-declared JsonMapper bean
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=json-dep
 ```
 
-Profile `prod` dùng cổng 80, nên chỉ chạy được khi cổng đó trống và bạn có quyền.
+The `prod` profile uses port 80, so it runs only when that port is free and you have permission.

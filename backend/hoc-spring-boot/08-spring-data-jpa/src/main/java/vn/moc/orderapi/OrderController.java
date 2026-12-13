@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class OrderController {
 
-    // Dữ liệu client gửi lên khi đặt món.
-    public record DonGuiLen(String customerName, List<OrderService.DongDat> lines) {
+    // Data the client sends when placing an order.
+    public record OrderPayload(String customerName, List<OrderService.OrderedLine> lines) {
     }
 
     private final OrderService service;
@@ -31,13 +31,13 @@ public class OrderController {
     }
 
     @GetMapping("/orders")
-    public List<Order> byCustomer(@RequestParam String khach) {
-        return service.findByCustomer(khach);
+    public List<Order> byCustomer(@RequestParam String customer) {
+        return service.findByCustomer(customer);
     }
 
     @PostMapping("/orders")
-    public ResponseEntity<Order> create(@RequestBody DonGuiLen don) {
-        Order moi = service.datMon(don.customerName(), don.lines());
-        return ResponseEntity.created(URI.create("/orders/" + moi.getId())).body(moi);
+    public ResponseEntity<Order> create(@RequestBody OrderPayload order) {
+        Order created = service.placeOrder(order.customerName(), order.lines());
+        return ResponseEntity.created(URI.create("/orders/" + created.getId())).body(created);
     }
 }

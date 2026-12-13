@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
-    // Pageable mang số trang, cỡ trang và cách sắp xếp; Spring Data thêm ORDER BY, OFFSET, LIMIT
-    // và chạy thêm một câu COUNT để biết tổng số đơn.
+    // Pageable carries the page number, page size and sort order; Spring Data adds ORDER BY, OFFSET, LIMIT
+    // and runs one more COUNT query to know the total number of orders.
     Page<Order> findByCustomerName(String customerName, Pageable pageable);
 }

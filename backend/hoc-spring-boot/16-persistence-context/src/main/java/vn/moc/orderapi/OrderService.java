@@ -8,14 +8,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.moc.orderapi.dto.DtoMapper;
 import vn.moc.orderapi.dto.OrderResponse;
-import vn.moc.orderapi.loi.KhongTimThayException;
-import vn.moc.orderapi.loi.MonKhongTonTaiException;
+import vn.moc.orderapi.errors.NotFoundException;
+import vn.moc.orderapi.errors.ItemNotFoundException;
 
 @Service
 public class OrderService {
 
-    // Một dòng trong yêu cầu đặt món: món nào, bao nhiêu ly.
-    public record DongDat(long menuItemId, int quantity) {
+    // One line of the order request: which item, how many cups.
+    public record OrderedLine(long menuItemId, int quantity) {
     }
 
     private final OrderRepository orders;
@@ -28,66 +28,66 @@ public class OrderService {
         this.dto = dto;
     }
 
-    // Đọc và chuyển sang DTO TRONG cùng một transaction: các quan hệ LAZY được tải ở đây,
-    // trước khi transaction đóng. Controller chỉ nhận DTO, không đụng tới entity.
+    // Read and convert to DTO INSIDE the same transaction: the LAZY relationships are loaded here,
+    // before the transaction closes. The controller only receives DTOs and never touches entities.
     @Transactional(readOnly = true)
-    public OrderResponse xemDon(long id) {
-        return dto.toResponse(timDon(id));
+    public OrderResponse viewOrder(long id) {
+        return dto.toResponse(findOrders(id));
     }
 
     @Transactional(readOnly = true)
-    public Page<OrderResponse> timDon(String customerName, Pageable pageable) {
-        Page<Order> trang = customerName == null
+    public Page<OrderResponse> findOrders(String customerName, Pageable pageable) {
+        Page<Order> page = customerName == null
                 ? orders.findAll(pageable)
                 : orders.findByCustomerName(customerName, pageable);
-        return trang.map(dto::toResponse);
+        return page.map(dto::toResponse);
     }
 
-    // Lấy giá hiện tại của từng món làm unitPrice, rồi lưu đơn cùng các dòng trong một transaction.
+    // Take the current price of each item as unitPrice, then save the order with its lines in one transaction.
     @Transactional
-    public OrderResponse datMon(String customerName, List<DongDat> dongs) {
-        Order don = new Order(customerName, LocalDateTime.now());
-        for (DongDat d : dongs) {
-            MenuItem mon = menu.findById(d.menuItemId())
-                    .orElseThrow(() -> new MonKhongTonTaiException(d.menuItemId()));
-            don.themMon(mon, d.quantity());
+    public OrderResponse placeOrder(String customerName, List<OrderedLine> dongs) {
+        Order order = new Order(customerName, LocalDateTime.now());
+        for (OrderedLine d : dongs) {
+            MenuItem item = menu.findById(d.menuItemId())
+                    .orElseThrow(() -> new ItemNotFoundException(d.menuItemId()));
+            order.addItem(item, d.quantity());
         }
-        return dto.toResponse(orders.save(don));
+        return dto.toResponse(orders.save(order));
     }
 
     @Transactional
-    public OrderResponse doiSoLuong(long orderId, long lineId, int quantity) {
-        Order don = timDon(orderId);
-        don.doiSoLuong(lineId, quantity);
-        return dto.toResponse(don);
+    public OrderResponse changeQuantity(long orderId, long lineId, int quantity) {
+        Order order = findOrders(orderId);
+        order.changeQuantity(lineId, quantity);
+        return dto.toResponse(order);
     }
 
     @Transactional
-    public OrderResponse xoaDong(long orderId, long lineId) {
-        Order don = timDon(orderId);
-        don.xoaDong(lineId);
-        return dto.toResponse(don);
+    public OrderResponse deleteLine(long orderId, long lineId) {
+        Order order = findOrders(orderId);
+        order.deleteLine(lineId);
+        return dto.toResponse(order);
     }
 
-    // Thay toàn bộ dòng món của đơn (PUT). Hai lần flush có chủ ý, xem bài persistence context:
-    // 1) sau khi bỏ dòng cũ: ép Hibernate chạy DELETE ngay, trước khi thêm dòng mới cùng món,
-    //    vì khi flush, Hibernate chạy INSERT trước DELETE và sẽ vấp ràng buộc UNIQUE (order_id, menu_item_id).
-    // 2) sau khi thêm dòng mới: để dòng mới có id trước khi dựng DTO trả về.
+    // Replace all the lines of the order (PUT). Two deliberate flushes, see the persistence context lesson:
+    // 1) after removing the old lines: force Hibernate to run DELETE now, before adding new lines with the same item,
+    //    because on flush Hibernate runs INSERT before DELETE and would hit the UNIQUE constraint (order_id, menu_item_id).
+    // 2) after adding the new lines: so the new lines have ids before the returned DTO is built.
     @Transactional
-    public OrderResponse thayDongMon(long orderId, List<DongDat> dongs) {
-        Order don = timDon(orderId);
-        don.xoaHetDong();
+    public OrderResponse replaceLines(long orderId, List<OrderedLine> dongs) {
+        Order order = findOrders(orderId);
+        order.deleteAllLines();
         orders.flush();
-        for (DongDat d : dongs) {
-            MenuItem mon = menu.findById(d.menuItemId())
-                    .orElseThrow(() -> new MonKhongTonTaiException(d.menuItemId()));
-            don.themMon(mon, d.quantity());
+        for (OrderedLine d : dongs) {
+            MenuItem item = menu.findById(d.menuItemId())
+                    .orElseThrow(() -> new ItemNotFoundException(d.menuItemId()));
+            order.addItem(item, d.quantity());
         }
         orders.flush();
-        return dto.toResponse(don);
+        return dto.toResponse(order);
     }
 
-    private Order timDon(long id) {
-        return orders.timDayDu(id).orElseThrow(() -> new KhongTimThayException("đơn", id));
+    private Order findOrders(long id) {
+        return orders.findFull(id).orElseThrow(() -> new NotFoundException("order", id));
     }
 }

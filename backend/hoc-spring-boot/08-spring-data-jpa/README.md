@@ -1,37 +1,37 @@
-# Tập 8: Spring Data JPA, CRUD đơn hàng với PostgreSQL
+# Episode 8: Spring Data JPA, order CRUD with PostgreSQL
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 7 (`../07-logging/`, Spring Boot 4.1.2, Java 25). Thực đơn và đơn hàng giờ nằm trong PostgreSQL 17 thay vì trong bộ nhớ. Bảng và dữ liệu mẫu lấy nguyên từ tập 3 (`../03-thiet-ke-bang/schema.sql`, `du-lieu-mau.sql`), dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 7 (`../07-logging/`, Spring Boot 4.1.2, Java 25). The menu and orders now live in PostgreSQL 17 instead of in memory. The tables and sample data come straight from episode 3 (`../03-table-design/schema.sql`, `sample-data.sql`); the Mộc shop data is sample data.
 
-## Thay đổi so với tập 7
+## Changes from episode 7
 
-- `pom.xml`: thêm `spring-boot-starter-data-jpa` (Hibernate 7.4.13), driver `postgresql` (42.7.14), và cho test: `spring-boot-testcontainers`, `testcontainers-postgresql` (2.0.5).
-- `compose.yaml` và `db/`: PostgreSQL 17 cho máy dev, tự nạp `db/01-schema.sql`, `db/02-du-lieu-mau.sql` khi volume còn trống.
-- `MenuItem` từ `record` thành `@Entity`; `MenuRepository` kế thừa `JpaRepository`; bỏ `InMemoryMenuRepository` và `thuchanh/KhongDungSpring.java` (ví dụ của tập 4 dùng kho trong bộ nhớ).
-- `MenuController`: thêm `POST /menu`, `PUT /menu/{id}`, `DELETE /menu/{id}`.
-- `Order`, `OrderLine`, `OrderStatus`, `OrderRepository`, `OrderService`, `OrderController`: `GET /orders/{id}`, `GET /orders?khach=...`, `POST /orders`.
-- `application.yml`: kết nối datasource, `ddl-auto: validate`. `application-dev.yml`: in câu SQL (`org.hibernate.SQL: DEBUG`).
-- `ThoiGianFilter`: sửa lỗi của tập 7, request kết thúc bằng exception giờ được ghi `-> 500` thay vì `-> 200`.
-- Test: `TestcontainersConfiguration` (PostgreSQL thật trong Docker cho mỗi lần chạy test) và `OrderControllerTest`.
+- `pom.xml`: added `spring-boot-starter-data-jpa` (Hibernate 7.4.13), the `postgresql` driver (42.7.14), and for tests: `spring-boot-testcontainers`, `testcontainers-postgresql` (2.0.5).
+- `compose.yaml` and `db/`: PostgreSQL 17 for the dev machine, loads `db/01-schema.sql` and `db/02-sample-data.sql` automatically while the volume is empty.
+- `MenuItem` goes from a `record` to an `@Entity`; `MenuRepository` extends `JpaRepository`; removed `InMemoryMenuRepository` and `practice/NoSpring.java` (the example of episode 4 used an in-memory repository).
+- `MenuController`: added `POST /menu`, `PUT /menu/{id}`, `DELETE /menu/{id}`.
+- `Order`, `OrderLine`, `OrderStatus`, `OrderRepository`, `OrderService`, `OrderController`: `GET /orders/{id}`, `GET /orders?customer=...`, `POST /orders`.
+- `application.yml`: datasource connection, `ddl-auto: validate`. `application-dev.yml`: print SQL statements (`org.hibernate.SQL: DEBUG`).
+- `TimingFilter`: fixes a bug from episode 7, a request that ends with an exception is now logged as `-> 500` instead of `-> 200`.
+- Test: `TestcontainersConfiguration` (a real PostgreSQL in Docker for each test run) and `OrderControllerTest`.
 
-## Cần gì
+## Requirements
 
-JDK 17 trở lên (đã thử Temurin 25.0.5), Maven 3.9+ (đã thử 3.10.1), Docker (đã thử Docker Desktop, Docker Engine 29.9.3).
+JDK 17 or later (tried Temurin 25.0.5), Maven 3.9+ (tried 3.10.1), Docker (tried Docker Desktop, Docker Engine 29.9.3).
 
-## Chạy
+## Run
 
 ```bash
-docker compose up -d          # PostgreSQL ở cổng 5432
-mvn test                      # 8 test, tự bật PostgreSQL riêng bằng Testcontainers
+docker compose up -d          # PostgreSQL on port 5432
+mvn test                      # 8 tests, each run starts its own PostgreSQL with Testcontainers
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 
 curl localhost:8081/menu/3
-curl -X POST -H "Content-Type: application/json" --data-binary @mon-moi.json localhost:8081/menu
-curl "localhost:8081/orders?khach=Mai"
+curl -X POST -H "Content-Type: application/json" --data-binary @new-item.json localhost:8081/menu
+curl "localhost:8081/orders?customer=Mai"
 
-docker compose down           # tắt; thêm -v nếu muốn xóa cả dữ liệu để nạp lại từ db/
+docker compose down           # stop; add -v to also delete the data so it is reloaded from db/
 ```
 
-Trên Windows, gửi JSON có chữ tiếng Việt bằng `--data-binary @file.json` (file lưu UTF-8) thay vì gõ thẳng trong lệnh, để curl không làm vỡ chữ.
+On Windows, send JSON with Vietnamese text using `--data-binary @file.json` (a UTF-8 file) instead of typing it into the command, so curl does not garble the text.

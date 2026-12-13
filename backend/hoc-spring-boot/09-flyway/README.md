@@ -1,19 +1,19 @@
-# Tập 9: Flyway, quản lý migration cho database trong Spring Boot
+# Episode 9: Flyway, managing database migrations in Spring Boot
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 8 (`../08-spring-data-jpa/`, Spring Boot 4.1.2, Java 25). Cấu trúc bảng giờ do Flyway 12.4.0 quản lý thay cho init script của Docker. Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 8 (`../08-spring-data-jpa/`, Spring Boot 4.1.2, Java 25). The table structure is now managed by Flyway 12.4.0 instead of the Docker init script. The Mộc shop data is sample data.
 
-## Thay đổi so với tập 8
+## Changes from episode 8
 
-- `pom.xml`: thêm `spring-boot-starter-flyway` và `flyway-database-postgresql`.
-- `src/main/resources/db/migration/V1__tao_bang.sql`: ba bảng của tập 3 (trước là `db/01-schema.sql`).
-- `src/main/resources/db/migration/V2__them_mo_ta_mon.sql`: thêm cột `menu_items.description`; `MenuItem` có trường `description`.
-- `src/main/resources/db/du-lieu-mau/V1_1__du_lieu_mau.sql`: dữ liệu mẫu, chỉ nạp ở profile `dev` (và trong test).
-- `compose.yaml`: bỏ thư mục `db/` và init script; xóa thư mục `db/`.
-- Test: `TestcontainersConfiguration` không dùng init script nữa, thêm `FlywayMigrationTest`.
+- `pom.xml`: added `spring-boot-starter-flyway` and `flyway-database-postgresql`.
+- `src/main/resources/db/migration/V1__create_tables.sql`: the three tables of episode 3 (formerly `db/01-schema.sql`).
+- `src/main/resources/db/migration/V2__add_item_description.sql`: adds the column `menu_items.description`; `MenuItem` has a `description` field.
+- `src/main/resources/db/sample-data/V1_1__sample_data.sql`: sample data, loaded only in the `dev` profile (and in tests).
+- `compose.yaml`: removed the `db/` folder and the init script; delete the `db/` folder.
+- Test: `TestcontainersConfiguration` no longer uses an init script; added `FlywayMigrationTest`.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
@@ -23,4 +23,4 @@ java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.p
 docker compose exec -T postgres psql -U order_api -d order_api -c 'select version, script, success from flyway_schema_history'
 ```
 
-Nếu bạn còn volume PostgreSQL từ tập 8 (bảng có sẵn nhưng chưa có lịch sử Flyway), Flyway sẽ báo `Found non-empty schema(s) "public" but no schema history table`. Chạy một lần với `--spring.flyway.baseline-on-migrate=true` để coi database đang có là phiên bản 1, hoặc trên máy dev thì `docker compose down -v` để bắt đầu lại từ database trống.
+If you still have a PostgreSQL volume from episode 8 (tables exist but there is no Flyway history), Flyway reports `Found non-empty schema(s) "public" but no schema history table`. Run once with `--spring.flyway.baseline-on-migrate=true` to treat the existing database as version 1, or on a dev machine run `docker compose down -v` to start again from an empty database.

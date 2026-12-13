@@ -1,4 +1,4 @@
-# Profile "prod": bật khi chạy với --spring.profiles.active=prod
+# Profile "prod": active when running with --spring.profiles.active=prod
 server:
   port: 80
 

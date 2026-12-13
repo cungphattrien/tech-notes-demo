@@ -24,22 +24,22 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
-    <!-- JPA: Spring Data JPA + Hibernate + HikariCP (bể kết nối) -->
+    <!-- JPA: Spring Data JPA + Hibernate + HikariCP (connection pool) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
-    <!-- Flyway: chạy các file migration trong db/migration khi ứng dụng khởi động -->
+    <!-- Flyway: runs the migration files in db/migration when the application starts -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>
     </dependency>
-    <!-- Từ Flyway 10, mỗi loại database cần một module riêng -->
+    <!-- From Flyway 10, each kind of database needs its own module -->
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
-    <!-- Driver JDBC để Java nói chuyện với PostgreSQL; chỉ cần lúc chạy -->
+    <!-- JDBC driver so Java can talk to PostgreSQL; needed only at run time -->
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
@@ -51,7 +51,7 @@
       <artifactId>spring-boot-starter-webmvc-test</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- Test chạy với một PostgreSQL thật trong container, tự bật tự tắt -->
+    <!-- Tests run with a real PostgreSQL in a container, started and stopped automatically -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-testcontainers</artifactId>

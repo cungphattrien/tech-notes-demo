@@ -4,18 +4,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-// Đăng ký interceptor với Spring MVC. Không có bước này thì GhiRequestInterceptor chỉ là một bean nằm yên.
+// Register the interceptor with Spring MVC. Without this step RequestLogInterceptor is just an idle bean.
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    private final GhiRequestInterceptor ghiRequest;
+    private final RequestLogInterceptor logRequest;
 
-    public WebConfig(GhiRequestInterceptor ghiRequest) {
-        this.ghiRequest = ghiRequest;
+    public WebConfig(RequestLogInterceptor logRequest) {
+        this.logRequest = logRequest;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(ghiRequest).addPathPatterns("/menu/**", "/giam-gia");
+        registry.addInterceptor(logRequest).addPathPatterns("/menu/**", "/discount");
     }
 }

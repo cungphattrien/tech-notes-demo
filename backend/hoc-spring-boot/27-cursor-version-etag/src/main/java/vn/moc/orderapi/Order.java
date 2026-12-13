@@ -23,12 +23,12 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-import vn.moc.orderapi.loi.KhongTheHuyException;
-import vn.moc.orderapi.loi.KhongTimThayException;
+import vn.moc.orderapi.errors.CannotCancelException;
+import vn.moc.orderapi.errors.NotFoundException;
 
-// Một đơn hàng (bảng orders) cùng các dòng món của nó (bảng order_lines).
-// AuditingEntityListener: trước INSERT và UPDATE, Spring Data tự điền bốn trường có @CreatedDate, @CreatedBy,
-// @LastModifiedDate, @LastModifiedBy (bật bằng @EnableJpaAuditing trong AuditConfig).
+// An order (the orders table) with its item lines (the order_lines table).
+// AuditingEntityListener: before INSERT and UPDATE, Spring Data fills the four fields annotated @CreatedDate, @CreatedBy,
+// @LastModifiedDate, @LastModifiedBy (turned on by @EnableJpaAuditing in AuditConfig).
 @Entity
 @EntityListeners(AuditingEntityListener.class)
 @Table(name = "orders")
@@ -40,18 +40,18 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String customerName;              // cột customer_name
+    private String customerName;              // column customer_name
 
-    @Enumerated(EnumType.STRING)              // lưu chữ "NEW", không lưu số thứ tự 0
+    @Enumerated(EnumType.STRING)              // stores the text "NEW", not the ordinal 0
     private OrderStatus status;
 
     @CreatedDate
-    @Column(updatable = false)                // tạo rồi thì không đổi nữa
-    private LocalDateTime createdAt;          // cột created_at
+    @Column(updatable = false)                // once created it never changes
+    private LocalDateTime createdAt;          // column created_at
 
     @CreatedBy
     @Column(updatable = false)
-    private String createdBy;                 // tên đăng nhập của người tạo đơn (migration V7)
+    private String createdBy;                 // username of the creator of the order (migration V7)
 
     @LastModifiedDate
     private LocalDateTime updatedAt;
@@ -59,83 +59,83 @@ public class Order {
     @LastModifiedBy
     private String updatedBy;
 
-    // Phía "một" của quan hệ. mappedBy = "order": khóa ngoại nằm ở trường order của OrderLine.
-    // cascade ALL: lưu, xóa đơn thì lưu, xóa luôn các dòng. orphanRemoval: dòng bị bỏ khỏi danh sách thì bị xóa khỏi bảng.
-    // @OneToMany mặc định là LAZY: chỉ tải các dòng khi có ai đọc tới lines.
+    // The "one" side of the relationship. mappedBy = "order": the foreign key sits in the order field of OrderLine.
+    // cascade ALL: saving or deleting the order saves or deletes its lines. orphanRemoval: a line removed from the list is deleted from the table.
+    // @OneToMany is LAZY by default: the lines are loaded only when someone reads lines.
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("id")                            // các dòng luôn theo thứ tự thêm vào; thiếu nó, database trả thứ tự tùy ý
-    @Getter(AccessLevel.NONE)                 // không để Lombok sinh getter trả thẳng danh sách bên trong
+    @OrderBy("id")                            // lines always follow the order they were added; without this, the database returns any order
+    @Getter(AccessLevel.NONE)                 // do not let Lombok generate a getter that returns the inner list directly
     private List<OrderLine> lines = new ArrayList<>();
 
-    // createdAt không còn truyền vào: auditing điền lúc INSERT.
+    // createdAt is no longer passed in: auditing fills it at INSERT.
     public Order(String customerName) {
         this.customerName = customerName;
         this.status = OrderStatus.NEW;
     }
 
-    // Cách DUY NHẤT để thêm dòng: tạo dòng với tham chiếu ngược về đơn này, nên hai phía luôn khớp nhau.
-    public OrderLine themMon(MenuItem mon, int quantity) {
-        OrderLine dong = new OrderLine(this, mon, quantity);
-        lines.add(dong);
-        daDoi();
-        return dong;
+    // The ONLY way to add a line: create the line with a back reference to this order, so both sides always match.
+    public OrderLine addItem(MenuItem item, int quantity) {
+        OrderLine line = new OrderLine(this, item, quantity);
+        lines.add(line);
+        changed();
+        return line;
     }
 
-    public void doiSoLuong(long lineId, int quantity) {
-        OrderLine dong = timDong(lineId);
-        if (dong.getQuantity() != quantity) {   // gán lại đúng số cũ thì đơn không đổi gì
-            dong.doiSoLuong(quantity);
-            daDoi();
+    public void changeQuantity(long lineId, int quantity) {
+        OrderLine line = findLine(lineId);
+        if (line.getQuantity() != quantity) {   // assigning the same old number changes nothing on the order
+            line.changeQuantity(quantity);
+            changed();
         }
     }
 
-    // Bỏ dòng khỏi danh sách: nhờ orphanRemoval, Hibernate xóa đúng một dòng trong bảng.
-    public void xoaDong(long lineId) {
-        lines.remove(timDong(lineId));
-        daDoi();
+    // Remove a line from the list: thanks to orphanRemoval, Hibernate deletes exactly one row in the table.
+    public void deleteLine(long lineId) {
+        lines.remove(findLine(lineId));
+        changed();
     }
 
-    // Bỏ mọi dòng: nhờ orphanRemoval, Hibernate xóa chúng khỏi bảng ở lần flush tiếp theo.
-    public void xoaHetDong() {
+    // Remove every line: thanks to orphanRemoval, Hibernate deletes them from the table at the next flush.
+    public void deleteAllLines() {
         lines.clear();
-        daDoi();
+        changed();
     }
 
-    // Đơn DONE hoặc CANCELLED không đổi trạng thái nữa (backend/DOMAIN.md); NEW và PAID thì hủy được.
-    public void huy() {
+    // An order that is DONE or CANCELLED no longer changes status (backend/DOMAIN.md); NEW and PAID orders can be cancelled.
+    public void cancel() {
         if (status == OrderStatus.DONE || status == OrderStatus.CANCELLED) {
-            throw new KhongTheHuyException(id, status.name());
+            throw new CannotCancelException(id, status.name());
         }
         status = OrderStatus.CANCELLED;
     }
 
-    // Đổi dòng món chỉ làm bảng order_lines thay đổi: Hibernate thấy Order không có cột nào đổi, nên không
-    // UPDATE orders, và auditing (chạy trước UPDATE của chính Order) không được gọi. Đặt updatedAt ở đây làm
-    // Order "bẩn", Hibernate UPDATE orders, auditing chạy và ghi đè updatedAt, updatedBy bằng giá trị thật.
-    private void daDoi() {
+    // Changing a line only changes the order_lines table: Hibernate sees no column of Order changed, so it does not
+    // UPDATE orders, and auditing (which runs before the UPDATE of Order itself) is not called. Setting updatedAt here makes
+    // A "dirty" Order, Hibernate runs UPDATE orders, auditing runs and overwrites updatedAt and updatedBy with the real values.
+    private void changed() {
         updatedAt = LocalDateTime.now();
     }
 
-    private OrderLine timDong(long lineId) {
+    private OrderLine findLine(long lineId) {
         for (OrderLine d : lines) {
             if (d.getId() != null && d.getId() == lineId) {
                 return d;
             }
         }
-        throw new KhongTimThayException("dòng món", lineId);
+        throw new NotFoundException("order line", lineId);
     }
 
-    // Bản chỉ đọc: bên ngoài xem được các dòng nhưng không thêm, xóa được.
+    // Read-only view: outsiders can see the lines but cannot add or remove them.
     public List<OrderLine> getLines() {
         return List.copyOf(lines);
     }
 
-    // Tổng tiền tính từ giá lúc đặt của từng dòng; Jackson in ra thành trường "total".
+    // The total is computed from the price at order time of each line; Jackson prints it as the "total" field.
     public long getTotal() {
-        long tong = 0;
+        long total = 0;
         for (OrderLine d : lines) {
-            tong += d.thanhTien();
+            total += d.lineTotal();
         }
-        return tong;
+        return total;
     }
 }

@@ -7,14 +7,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-// Kiểm rằng Flyway đã chạy đủ các migration, đúng thứ tự, và cột mới của V2 có trong bảng.
-class FlywayMigrationTest extends KiemThuTichHop {
+// Check that Flyway ran all migrations in order, and the new column of V2 is in the table.
+class FlywayMigrationTest extends IntegrationTestBase {
 
     @Autowired
     JdbcTemplate jdbc;
 
     @Test
-    void daChayDuCacMigrationTheoThuTu() {
+    void allMigrationsRanInOrder() {
         List<String> versions = jdbc.queryForList(
                 "select version from flyway_schema_history where success order by installed_rank", String.class);
 
@@ -22,11 +22,11 @@ class FlywayMigrationTest extends KiemThuTichHop {
     }
 
     @Test
-    void bangMenuItemsCoCotDescription() {
-        Integer soCot = jdbc.queryForObject(
+    void menuItemsTableHasDescriptionColumn() {
+        Integer columnCount = jdbc.queryForObject(
                 "select count(*) from information_schema.columns where table_name = 'menu_items' and column_name = 'description'",
                 Integer.class);
 
-        assertThat(soCot).isEqualTo(1);
+        assertThat(columnCount).isEqualTo(1);
     }
 }

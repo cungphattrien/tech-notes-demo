@@ -1,26 +1,26 @@
-# Tập 25: @Scheduled và @Async trong Spring Boot
+# Episode 25: @Scheduled and @Async in Spring Boot
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 24 (`../24-integration-test/`, Spring Boot 4.1.2). Dữ liệu quán Mộc là minh họa. Email là giả lập (không gửi thật).
+Continues the `order-api` of episode 24 (`../24-integration-test/`, Spring Boot 4.1.2). The Mộc shop data is sample data. The email is simulated (nothing is really sent).
 
-## Thay đổi so với tập 24
+## Changes from episode 24
 
-- `lich/LichConfig`: `@EnableScheduling`, tắt được bằng `moc.lich.bat=false`.
-- `lich/NhacDonJob`: mỗi phút (`fixedDelay`), nhắc đơn mới chờ quá 15 phút (ghi nhật ký `NHAC_CHO`, log WARN), mỗi đơn một lần.
-- `lich/DonDepTokenJob`: 3 giờ sáng giờ Việt Nam (`cron` + `zone`), xóa refresh token hết hạn bằng một câu DELETE.
+- `schedule/ScheduleConfig`: `@EnableScheduling`, can be turned off with `moc.schedule.enabled=false`.
+- `schedule/OrderReminderJob`: every minute (`fixedDelay`), reminds about new orders that have waited over 15 minutes (writes the event `WAITING_REMINDER`, a WARN log), once per order.
+- `schedule/TokenCleanupJob`: 3 a.m. Vietnam time (`cron` + `zone`), deletes expired refresh tokens with one DELETE statement.
 - `AsyncConfig`: `@EnableAsync`.
-- `email/EmailXacNhan` (giả lập, chậm 2 giây), `email/DonDaDat` (sự kiện), `email/GuiEmailKhiDatDon` (`@Async` + `@TransactionalEventListener(AFTER_COMMIT)`). `OrderService.datMon` phát sự kiện thay vì gọi email.
-- Repository: `OrderRepository.findByStatusAndCreatedAtBetween`, `OrderEventRepository.existsByOrderIdAndType`, `RefreshTokenRepository.xoaHetHanTruoc`.
-- `application.yml`: `moc.lich.bat`, `moc.nhac-don.*`, `moc.don-token.cron`, `moc.email.do-tre`.
-- Test: `ViecNenTest` (6 test, Awaitility cho @Async), `OrderServiceTest` kiểm sự kiện, `KiemThuTichHop` tắt lịch và bỏ độ trễ email. Tổng 103 test.
+- `email/ConfirmationEmail` (simulated, 2 seconds slow), `email/OrderPlaced` (the event), `email/SendEmailOnOrderPlaced` (`@Async` + `@TransactionalEventListener(AFTER_COMMIT)`). `OrderService.placeOrder` publishes the event instead of calling the email.
+- Repository: `OrderRepository.findByStatusAndCreatedAtBetween`, `OrderEventRepository.existsByOrderIdAndType`, `RefreshTokenRepository.deleteExpiredBefore`.
+- `application.yml`: `moc.schedule.enabled`, `moc.reminder.*`, `moc.token-cleanup.cron`, `moc.email.delay`.
+- Test: `BackgroundJobTest` (6 tests, Awaitility for @Async), `OrderServiceTest` checks the event, `IntegrationTestBase` turns off the schedule and removes the email delay. 103 tests in total.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 103 test
 mvn package
-# chu kỳ nhắc đơn 5 giây để thấy nhanh
-java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --moc.nhac-don.chu-ky=5s
+# a 5 second reminder period to see it quickly
+java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --moc.reminder.period=5s
 ```

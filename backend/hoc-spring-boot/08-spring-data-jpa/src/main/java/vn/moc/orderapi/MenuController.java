@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class MenuController {
 
-    // Dữ liệu client gửi lên khi thêm hoặc sửa món.
-    public record MonGuiLen(String name, long price) {
+    // Data the client sends when adding or editing an item.
+    public record ItemPayload(String name, long price) {
     }
 
     private final MenuService service;
@@ -37,14 +37,14 @@ public class MenuController {
     }
 
     @PostMapping("/menu")
-    public ResponseEntity<MenuItem> create(@RequestBody MonGuiLen mon) {
-        MenuItem moi = service.create(mon.name(), mon.price());
-        return ResponseEntity.created(URI.create("/menu/" + moi.getId())).body(moi);
+    public ResponseEntity<MenuItem> create(@RequestBody ItemPayload item) {
+        MenuItem created = service.create(item.name(), item.price());
+        return ResponseEntity.created(URI.create("/menu/" + created.getId())).body(created);
     }
 
     @PutMapping("/menu/{id}")
-    public ResponseEntity<MenuItem> update(@PathVariable long id, @RequestBody MonGuiLen mon) {
-        return service.update(id, mon.name(), mon.price())
+    public ResponseEntity<MenuItem> update(@PathVariable long id, @RequestBody ItemPayload item) {
+        return service.update(id, item.name(), item.price())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

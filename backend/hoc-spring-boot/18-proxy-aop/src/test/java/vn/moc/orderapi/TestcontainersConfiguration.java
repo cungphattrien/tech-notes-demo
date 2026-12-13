@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-// Mỗi lần chạy test: bật một PostgreSQL 17 trống trong Docker; Flyway dựng bảng khi ứng dụng test khởi động.
-// @ServiceConnection tự đưa url, username, password của container vào ứng dụng.
+// On every test run: start an empty PostgreSQL 17 in Docker; Flyway builds the tables when the test application starts.
+// @ServiceConnection hands the container's url, username and password to the application.
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 
@@ -17,10 +17,10 @@ class TestcontainersConfiguration {
         return new PostgreSQLContainer("postgres:17");
     }
 
-    // Test cần dữ liệu mẫu (món 3 là Trà đào, Mai có đơn 3...), giống profile dev.
+    // The test needs sample data (item 3 is Trà đào, Mai has order 3...), like the dev profile.
     @Bean
-    DynamicPropertyRegistrar flywayCoDuLieuMau() {
+    DynamicPropertyRegistrar flywayHasSampleData() {
         return registry -> registry.add("spring.flyway.locations",
-                () -> "classpath:db/migration,classpath:db/du-lieu-mau");
+                () -> "classpath:db/migration,classpath:db/sample-data");
     }
 }

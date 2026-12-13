@@ -1,0 +1,71 @@
+package vn.moc.orderapi;
+
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
+import java.net.URI;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import vn.moc.orderapi.dto.PlaceOrderRequest;
+import vn.moc.orderapi.dto.OrderResponse;
+
+@RestController
+public class OrderController {
+
+    // Request body when changing the quantity of one line.
+    public record ChangeQuantityRequest(
+            @Positive(message = "Quantity must be greater than 0") @Max(value = 50, message = "At most 50 per line") int quantity) {
+    }
+
+    private final OrderService service;
+
+    public OrderController(OrderService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/orders/{id}")
+    public OrderResponse get(@PathVariable long id) {
+        return service.viewOrder(id);
+    }
+
+    // GET /orders?customer=Lan&page=0&size=20&sort=createdAt,desc ; every parameter is optional.
+    @GetMapping("/orders")
+    public Page<OrderResponse> list(@RequestParam(required = false) String customer,
+                                    @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return service.findOrders(customer, pageable);
+    }
+
+    @ApiResponse(responseCode = "201", description = "Order created; the Location header points to the new order")
+    @PostMapping("/orders")
+    public ResponseEntity<OrderResponse> create(@Valid @RequestBody PlaceOrderRequest order) {
+        List<OrderService.OrderedLine> dongs = order.lines().stream()
+                .map(d -> new OrderService.OrderedLine(d.menuItemId(), d.quantity()))
+                .toList();
+        OrderResponse created = service.placeOrder(order.customerName(), dongs);
+        return ResponseEntity.created(URI.create("/orders/" + created.id())).body(created);
+    }
+
+    @PatchMapping("/orders/{orderId}/lines/{lineId}")
+    public OrderResponse changeQuantity(@PathVariable long orderId, @PathVariable long lineId,
+                                    @Valid @RequestBody ChangeQuantityRequest body) {
+        return service.changeQuantity(orderId, lineId, body.quantity());
+    }
+
+    @DeleteMapping("/orders/{orderId}/lines/{lineId}")
+    public OrderResponse deleteLine(@PathVariable long orderId, @PathVariable long lineId) {
+        return service.deleteLine(orderId, lineId);
+    }
+}

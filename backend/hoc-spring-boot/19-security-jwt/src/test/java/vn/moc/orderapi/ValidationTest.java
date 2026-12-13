@@ -15,52 +15,52 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-// Dữ liệu sai phải bị chặn ở cửa vào (400), trước khi chạm tới database.
+// Bad data must be stopped at the door (400), before it reaches the database.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
-// Các API này cần đăng nhập (bài Spring Security): test chạy như một nhân viên đã đăng nhập.
-@WithMockUser(username = "thu-ngan")
+// These APIs need a login (the Spring Security lesson): the test runs as a staff member who is logged in.
+@WithMockUser(username = "cashier")
 class ValidationTest {
 
     @Autowired
     MockMvc mockMvc;
 
     @Test
-    void tenMonToanDauCachBiTuChoi() throws Exception {
+    void itemNameOfOnlySpacesIsRejected() throws Exception {
         mockMvc.perform(post("/menu").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"   \",\"price\":1000}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void giaAmBiTuChoi() throws Exception {
+    void negativePriceRejected() throws Exception {
         mockMvc.perform(post("/menu").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Trà sen\",\"price\":-5000}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void donKhongTenKhachKhongDongMonBiTuChoiVaKhongDuocLuu() throws Exception {
+    void orderWithoutCustomerOrLinesIsRejectedAndNotSaved() throws Exception {
         mockMvc.perform(post("/orders").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerName\":\"\",\"lines\":[]}"))
                 .andExpect(status().isBadRequest());
 
-        // Dữ liệu mẫu có 1.206 đơn; không có đơn nào được thêm
+        // The sample data has 1,206 orders; none was added
         mockMvc.perform(get("/orders").param("size", "1"))
                 .andExpect(jsonPath("$.page.totalElements").value(1206));
     }
 
     @Test
-    void soLuongBangKhongTrongMotDongBiTuChoi() throws Exception {
+    void zeroQuantityInOneLineIsRejected() throws Exception {
         mockMvc.perform(post("/orders").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerName\":\"Mai\",\"lines\":[{\"menuItemId\":3,\"quantity\":0}]}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void dongMonTraVeCoTenMonVaThanhTien() throws Exception {
+    void returnedLineHasItemNameAndLineTotal() throws Exception {
         mockMvc.perform(get("/orders/3"))
                 .andExpect(jsonPath("$.lines[0].name").value("Trà đào"))
                 .andExpect(jsonPath("$.lines[0].lineTotal").value(135000))

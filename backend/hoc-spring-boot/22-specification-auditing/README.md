@@ -1,20 +1,20 @@
-# Tập 22: Specification, projection và auditing trong Spring Data JPA
+# Episode 22: Specification, projection and auditing in Spring Data JPA
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 21 (`../21-filter-cors-csrf/`, Spring Boot 4.1.2, Spring Data JPA 4.1.2, Hibernate 7.4). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 21 (`../21-filter-cors-csrf/`, Spring Boot 4.1.2, Spring Data JPA 4.1.2, Hibernate 7.4). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 21
+## Changes from episode 21
 
-- `GET /orders` nhận thêm điều kiện tìm (đều không bắt buộc): `khach`, `trangThai` (nhiều giá trị), `tu`, `den` (ISO, khoảng nửa mở `[tu, den)`), `mon` (nhiều mã món, đơn có ít nhất một món), `nguoiTao`, `tongTu` (tổng tiền từ bao nhiêu, so bằng truy vấn con có sum). Gom trong record `DonTimKiem`.
-- `DonSpecs`: mỗi điều kiện là một `Specification<Order>`, ghép bằng `Specification.allOf`; lọc theo món dùng `EXISTS` thay cho join (join làm lặp đơn, trang thiếu đơn, tổng sai). `OrderRepository` kế thừa thêm `JpaSpecificationExecutor<Order>`; bỏ `findByCustomerName`.
-- `GET /orders/tom-tat`: cùng điều kiện, trả projection `DonTomTat` (5 cột, không có dòng món) qua `findBy(spec, q -> q.as(DonTomTat.class).page(pageable))`.
-- Auditing: `AuditConfig` (`@EnableJpaAuditing`, `AuditorAware` lấy tên đăng nhập từ SecurityContext, bỏ qua anonymous), `Order` có `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate`, `@LastModifiedBy`; `createdAt` không truyền vào constructor nữa. `Order.daDoi()` làm đơn "bẩn" khi chỉ dòng món đổi; `OrderService.dtoSauFlush` flush trước khi dựng DTO để response có người sửa đúng.
-- Migration `V7__audit_don.sql`: `created_by`, `updated_at`, `updated_by` cho bảng `orders`.
-- `OrderResponse` thêm `createdBy`, `updatedAt`, `updatedBy`.
-- Test: `TimDonTest` (7 test: nhiều điều kiện, tổng tiền, tham số null trong JPQL lỗi trên PostgreSQL, join làm lặp đơn, gõ sai tên trường, bản tóm tắt 2 câu SQL, không điều kiện), `AuditingTest` (3 test); `PersistenceContextTest` đổi số câu UPDATE thành 2; `FlywayMigrationTest` thêm version 7. Tổng 85 test.
+- `GET /orders` takes more search conditions (all optional): `customer`, `status` (several values), `from`, `to` (ISO, a half-open range `[from, to)`), `item` (several item codes, an order with at least one of the items), `createdBy`, `totalFrom` (the minimum total, compared with a subquery that has a sum). Gathered in the record `OrderSearch`.
+- `OrderSpecs`: each condition is a `Specification<Order>`, combined with `Specification.allOf`; filtering by item uses `EXISTS` instead of a join (a join duplicates orders, drops orders from a page and gives a wrong total). `OrderRepository` also extends `JpaSpecificationExecutor<Order>`; removed `findByCustomerName`.
+- `GET /orders/summary`: the same conditions, returns the `OrderSummary` projection (5 columns, no item lines) through `findBy(spec, q -> q.as(OrderSummary.class).page(pageable))`.
+- Auditing: `AuditConfig` (`@EnableJpaAuditing`, an `AuditorAware` that takes the username from the SecurityContext and skips anonymous), `Order` has `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate`, `@LastModifiedBy`; `createdAt` is no longer passed to the constructor. `Order.changed()` makes the order "dirty" when only an item line changes; `OrderService.dtoAfterFlush` flushes before building the DTO so the response has the right editor.
+- Migration `V7__order_audit.sql`: `created_by`, `updated_at`, `updated_by` for the `orders` table.
+- `OrderResponse` adds `createdBy`, `updatedAt`, `updatedBy`.
+- Test: `FindOrdersTest` (7 tests: several conditions, the total, a null parameter in JPQL failing on PostgreSQL, a join duplicating orders, a typo in the field name, the summary with 2 SQL statements, no condition), `AuditingTest` (3 tests); `PersistenceContextTest` changes the number of UPDATE statements to 2; `FlywayMigrationTest` adds version 7. 85 tests in total.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
@@ -22,9 +22,9 @@ mvn test        # 85 test
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 TOKEN=$(curl -s -X POST localhost:8081/auth/login -H "Content-Type: application/json" \
-  -d '{"username":"thu-ngan","password":"moc-dev-123"}' | sed 's/.*"accessToken":"\([^"]*\)".*/\1/')
-# H%C3%B9ng là "Hùng" đã mã hóa URL (UTF-8)
-curl -s "localhost:8081/orders?khach=H%C3%B9ng&trangThai=PAID&trangThai=DONE&tu=2026-11-10T00:00&den=2026-11-12T00:00&mon=1&mon=3&sort=id,asc&size=2" \
+  -d '{"username":"cashier","password":"moc-dev-123"}' | sed 's/.*"accessToken":"\([^"]*\)".*/\1/')
+# H%C3%B9ng is "Hùng" URL-encoded (UTF-8)
+curl -s "localhost:8081/orders?customer=H%C3%B9ng&status=PAID&status=DONE&tu=2026-11-10T00:00&den=2026-11-12T00:00&mon=1&mon=3&sort=id,asc&size=2" \
   -H "Authorization: Bearer $TOKEN"
-curl -s "localhost:8081/orders/tom-tat?khach=H%C3%B9ng&trangThai=PAID&size=2" -H "Authorization: Bearer $TOKEN"
+curl -s "localhost:8081/orders/summary?customer=H%C3%B9ng&status=PAID&size=2" -H "Authorization: Bearer $TOKEN"
 ```

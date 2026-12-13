@@ -1,26 +1,26 @@
-# Tập 18: Spring bên trong, proxy, AOP và vòng đời bean
+# Episode 18: Spring from the inside, proxies, AOP and the bean lifecycle
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 17 (`../17-transactional/`, Spring Boot 4.1.2, Spring Framework 7.0.10). Dữ liệu quán Mộc là minh họa; cổng thanh toán là giả lập.
+Continues the `order-api` of episode 17 (`../17-transactional/`, Spring Boot 4.1.2, Spring Framework 7.0.10). The Mộc shop data is sample data; the payment gateway is simulated.
 
-## Thay đổi so với tập 17
+## Changes from episode 17
 
-- `pom.xml`: thêm `spring-boot-starter-aspectj` (Spring Boot 3 gọi là `spring-boot-starter-aop`).
-- `doluong/DoThoiGian` (annotation) và `doluong/DoThoiGianAspect` (`@Around`, `@Order(HIGHEST_PRECEDENCE)`: nằm ngoài transaction, ghi WARN khi chậm hơn `moc.do-thoi-gian.nguong-ms`, mặc định 500).
-- `OrderService.datMon`, `thayDongMon`, `huyDon` có `@DoThoiGian`.
-- `CongThanhToanGiaLap`: thêm `moc.thanh-toan.do-tre-ms` để giả lập cổng chậm.
-- Test: `ProxyTest` (bean nào là proxy CGLIB, proxy JDK hay không phải proxy), `VongDoiBeanTest` (thứ tự constructor, BeanPostProcessor, @PostConstruct, proxy, @PreDestroy; method `final` chạy trên proxy nên trường là null), `DoThoiGianAspectTest`.
+- `pom.xml`: added `spring-boot-starter-aspectj` (Spring Boot 3 called it `spring-boot-starter-aop`).
+- `measure/Timed` (annotation) and `measure/TimedAspect` (`@Around`, `@Order(HIGHEST_PRECEDENCE)`: sits outside the transaction, writes WARN when slower than `moc.timed.threshold-ms`, default 500).
+- `OrderService.placeOrder`, `replaceLines`, `cancelOrder` have `@Timed`.
+- `FakePaymentGateway`: added `moc.payment.delay-ms` to simulate a slow gateway.
+- Test: `ProxyTest` (which beans are CGLIB proxies, JDK proxies or not proxies), `BeanLifecycleTest` (order of the constructor, BeanPostProcessor, @PostConstruct, proxy, @PreDestroy; a `final` method runs on the proxy so the field is null), `TimedAspectTest`.
 
-Không có migration mới.
+There is no new migration.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 51 test
 mvn package
-java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --moc.thanh-toan.do-tre-ms=700
-curl -X POST localhost:8081/orders/2/cancel -H "Content-Type: application/json" --data-binary @huy-don.json
-# log: WARN ... DoThoiGianAspect : Chậm: OrderService.huyDon mất ... ms (ngưỡng 500 ms)
+java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --moc.payment.delay-ms=700
+curl -X POST localhost:8081/orders/2/cancel -H "Content-Type: application/json" --data-binary @cancel-order.json
+# log: WARN ... TimedAspect : Slow: OrderService.cancelOrder took ... ms (threshold 500 ms)
 ```

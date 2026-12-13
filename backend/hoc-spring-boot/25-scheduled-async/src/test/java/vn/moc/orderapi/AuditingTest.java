@@ -14,9 +14,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextImpl;
 import vn.moc.orderapi.dto.OrderResponse;
 
-// Auditing: ai tạo, ai sửa đơn lần cuối. Không dùng @Transactional: mỗi lời gọi service commit thật,
-// để INSERT và UPDATE chạy thật và auditing được gọi như khi chạy ứng dụng.
-class AuditingTest extends KiemThuTichHop {
+// Auditing: who created and who last edited the order. No @Transactional: every service call really commits,
+// so INSERT and UPDATE really run and auditing is called as when the application runs.
+class AuditingTest extends IntegrationTestBase {
 
     @Autowired
     OrderService service;
@@ -24,63 +24,63 @@ class AuditingTest extends KiemThuTichHop {
     @Autowired
     OrderRepository orders;
 
-    // Đơn tạo trong test này (đã commit): xóa sau mỗi test để các test khác vẫn thấy đúng dữ liệu mẫu.
-    final List<Long> donDaTao = new ArrayList<>();
+    // The order created in this test (committed): deleted after each test so other tests still see the right sample data.
+    final List<Long> createdOrder = new ArrayList<>();
 
-    OrderResponse datMon(String khach) {
-        OrderResponse moi = service.datMon(khach, List.of(new OrderService.DongDat(1, 1)));
-        donDaTao.add(moi.id());
-        return moi;
+    OrderResponse placeOrder(String customer) {
+        OrderResponse created = service.placeOrder(customer, List.of(new OrderService.OrderedLine(1, 1)));
+        createdOrder.add(created.id());
+        return created;
     }
 
-    // Đổi người đang đăng nhập giữa chừng (@WithMockUser chỉ cho một người cho cả test).
-    static void dangNhap(String ten) {
+    // Switch the logged-in user midway (@WithMockUser gives only one user for the whole test).
+    static void login(String ten) {
         SecurityContextHolder.setContext(new SecurityContextImpl(
                 new UsernamePasswordAuthenticationToken(ten, null, List.of())));
     }
 
     @AfterEach
-    void donDep() {
+    void cleanUp() {
         SecurityContextHolder.clearContext();
-        orders.deleteAllById(donDaTao);
+        orders.deleteAllById(createdOrder);
     }
 
     @Test
-    void taoDonGhiNguoiTaoVaThoiGian() {
-        dangNhap("thu-ngan");
+    void createOrderRecordsCreatorAndTime() {
+        login("cashier");
 
-        OrderResponse moi = datMon("Minh");
+        OrderResponse created = placeOrder("Minh");
 
-        assertThat(moi.createdBy()).isEqualTo("thu-ngan");
-        assertThat(moi.createdAt()).isNotNull();
-        assertThat(moi.updatedBy()).isEqualTo("thu-ngan");
+        assertThat(created.createdBy()).isEqualTo("cashier");
+        assertThat(created.createdAt()).isNotNull();
+        assertThat(created.updatedBy()).isEqualTo("cashier");
     }
 
     @Test
-    void doiSoLuongCuaNguoiKhacGhiNguoiSuaCuoi() {
-        dangNhap("thu-ngan");
-        OrderResponse moi = datMon("Minh");
+    void changingQuantityRecordsLastModifier() {
+        login("cashier");
+        OrderResponse created = placeOrder("Minh");
 
-        dangNhap("quan-ly");
-        OrderResponse traVe = service.doiSoLuong(moi.id(), moi.lines().get(0).id(), 3);
-        OrderResponse docLai = service.xemDon(moi.id());
+        login("manager");
+        OrderResponse returned = service.changeQuantity(created.id(), created.lines().get(0).id(), 3);
+        OrderResponse reloaded = service.viewOrder(created.id());
 
-        // Response của chính lần sửa cũng phải đúng (thiếu flush trước khi dựng DTO, nó vẫn ghi thu-ngan).
-        assertThat(traVe.updatedBy()).isEqualTo("quan-ly");
+        // The response of the edit itself must be right too (without a flush before building the DTO it would still say thu-ngan).
+        assertThat(returned.updatedBy()).isEqualTo("manager");
 
-        // Thiếu daDoi() trong Order, chỉ bảng order_lines đổi: updatedBy vẫn là thu-ngan.
-        assertThat(docLai.updatedBy()).isEqualTo("quan-ly");
-        assertThat(docLai.updatedAt()).isAfter(moi.updatedAt());
-        assertThat(docLai.createdBy()).isEqualTo("thu-ngan");   // người tạo không đổi
-        // database lưu tới micro giây, Java tạo tới nano giây: so gần đúng trong 1 mili giây
-        assertThat(docLai.createdAt()).isCloseTo(moi.createdAt(), within(1, ChronoUnit.MILLIS));
+        // Without changed() in Order, only the order_lines table changes: updatedBy is still thu-ngan.
+        assertThat(reloaded.updatedBy()).isEqualTo("manager");
+        assertThat(reloaded.updatedAt()).isAfter(created.updatedAt());
+        assertThat(reloaded.createdBy()).isEqualTo("cashier");   // the creator does not change
+        // the database stores microseconds, Java creates nanoseconds: compare approximately within 1 millisecond
+        assertThat(reloaded.createdAt()).isCloseTo(created.createdAt(), within(1, ChronoUnit.MILLIS));
     }
 
     @Test
-    void khongDangNhapThiKhongGhiTen() {
-        OrderResponse moi = datMon("Minh");
+    void notLoggedInRecordsNoName() {
+        OrderResponse created = placeOrder("Minh");
 
-        assertThat(moi.createdBy()).isNull();
-        assertThat(moi.createdAt()).isNotNull();
+        assertThat(created.createdBy()).isNull();
+        assertThat(created.createdAt()).isNotNull();
     }
 }

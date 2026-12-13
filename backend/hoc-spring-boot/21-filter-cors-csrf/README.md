@@ -1,19 +1,19 @@
-# Tập 21: Filter chain, CORS và CSRF trong Spring Security
+# Episode 21: Filter chain, CORS and CSRF in Spring Security
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 20 (`../20-refresh-token/`, Spring Boot 4.1.2, Spring Security 7.1.2). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 20 (`../20-refresh-token/`, Spring Boot 4.1.2, Spring Security 7.1.2). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 20
+## Changes from episode 20
 
-- `BaoMatConfig`: `.cors(...)` và bean `CorsConfigurationSource` (origin từ `moc.cors.allowed-origins`, method và header API dùng, expose `X-Request-Id` và `Location`, preflight nhớ 1 giờ); 401 và 403 sinh trong chuỗi filter đi qua `BaoMatLoiHandler`; comment giải thích vì sao CSRF tắt.
-- `BaoMatLoiHandler`: AuthenticationEntryPoint và AccessDeniedHandler viết ProblemDetail (kèm `requestId`), vẫn giữ header `WWW-Authenticate` của chuẩn Bearer.
-- `CorsProperties` (`moc.cors.*`); `application.yml` thêm `moc.cors.allowed-origins: http://localhost:5173`.
-- Test: `FilterCorsCsrfTest` (7 test: danh sách filter, preflight, origin lạ, header trên response thật, 401 và 403 có ProblemDetail, POST không cần CSRF token).
+- `SecurityConfig`: `.cors(...)` and the `CorsConfigurationSource` bean (origins from `moc.cors.allowed-origins`, the methods and headers the API uses, exposes `X-Request-Id` and `Location`, the preflight is remembered for 1 hour); the 401 and 403 produced inside the filter chain go through `SecurityErrorHandler`; a comment explains why CSRF is off.
+- `SecurityErrorHandler`: an AuthenticationEntryPoint and AccessDeniedHandler that write a ProblemDetail (with `requestId`) and keep the `WWW-Authenticate` header of the Bearer standard.
+- `CorsProperties` (`moc.cors.*`); `application.yml` adds `moc.cors.allowed-origins: http://localhost:5173`.
+- Test: `FilterCorsCsrfTest` (7 tests: the filter list, preflight, a foreign origin, headers on a real response, 401 and 403 with ProblemDetail, POST needs no CSRF token).
 
-Không có migration mới.
+There is no new migration.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
@@ -22,9 +22,9 @@ mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev \
   --logging.level.org.springframework.security.web.DefaultSecurityFilterChain=DEBUG \
   --logging.level.org.springframework.security.web.FilterChainProxy=TRACE
-# preflight như trình duyệt gửi trước một request có header Authorization
+# a preflight like the browser sends before a request with an Authorization header
 curl -i -X OPTIONS localhost:8081/orders/2 -H "Origin: http://localhost:5173" \
   -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization"
 ```
 
-Log `DefaultSecurityFilterChain` in danh sách filter lúc khởi động; log `FilterChainProxy` ở mức TRACE in từng filter mà mỗi request đi qua.
+The `DefaultSecurityFilterChain` log prints the filter list at startup; the `FilterChainProxy` log at TRACE level prints every filter each request goes through.

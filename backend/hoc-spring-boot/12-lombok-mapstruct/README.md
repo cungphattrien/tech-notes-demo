@@ -1,25 +1,25 @@
-# Tập 12: Lombok và MapStruct, bớt code lặp khi chuyển entity sang DTO
+# Episode 12: Lombok and MapStruct, less repetitive code when converting an entity to a DTO
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 11 (`../11-dto-validation/`, Spring Boot 4.1.2, Java 25). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 11 (`../11-dto-validation/`, Spring Boot 4.1.2, Java 25). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 11
+## Changes from episode 11
 
-- `pom.xml`: Lombok 1.18.48 (do Spring Boot quản lý), MapStruct 1.6.3, và `maven-compiler-plugin` khai báo `annotationProcessorPaths` (Lombok, `lombok-mapstruct-binding` 0.2.0, `mapstruct-processor`). Từ JDK 23, thiếu phần này thì Lombok và MapStruct không chạy.
-- `MenuItem`, `Order`: `@Getter`, `@NoArgsConstructor(access = PROTECTED)` thay cho getter và constructor rỗng viết tay; `Order.lines` có `@Getter(AccessLevel.NONE)` và giữ `getLines()` trả bản chỉ đọc.
+- `pom.xml`: Lombok 1.18.48 (managed by Spring Boot), MapStruct 1.6.3, and `maven-compiler-plugin` declares `annotationProcessorPaths` (Lombok, `lombok-mapstruct-binding` 0.2.0, `mapstruct-processor`). From JDK 23, without this part Lombok and MapStruct do not run.
+- `MenuItem`, `Order`: `@Getter`, `@NoArgsConstructor(access = PROTECTED)` replace the hand-written getters and empty constructor; `Order.lines` has `@Getter(AccessLevel.NONE)` and keeps a `getLines()` that returns a read-only view.
 - `dto/DtoMapper.java`: interface MapStruct, `unmappedTargetPolicy = ERROR`; sinh `DtoMapperImpl` trong `target/generated-sources/annotations`.
-- `dto/OrderMapper.java`: chỉ còn phần tra tên món cho cả trang, việc ghép trường giao cho `DtoMapper`.
-- `MenuItemResponse`: bỏ method `from`.
-- `thuchanh/ThuLombokData.java`: vì sao không dùng `@Data` cho entity.
-- Test: `dto/DtoMapperTest` (unit test thuần).
+- `dto/OrderMapper.java`: only the item-name lookup for the whole page remains, field mapping is left to `DtoMapper`.
+- `MenuItemResponse`: removed the `from` method.
+- `practice/TryLombokData.java`: why `@Data` is not used for an entity.
+- Test: `dto/DtoMapperTest` (a plain unit test).
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 18 test
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
-java -Dstdout.encoding=UTF-8 -Dloader.main=vn.moc.orderapi.thuchanh.ThuLombokData -cp target/order-api-0.0.1-SNAPSHOT.jar org.springframework.boot.loader.launch.PropertiesLauncher
+java -Dstdout.encoding=UTF-8 -Dloader.main=vn.moc.orderapi.practice.TryLombokData -cp target/order-api-0.0.1-SNAPSHOT.jar org.springframework.boot.loader.launch.PropertiesLauncher
 ```

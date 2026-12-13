@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import vn.moc.orderapi.dto.DatMonRequest;
+import vn.moc.orderapi.dto.PlaceOrderRequest;
 import vn.moc.orderapi.dto.OrderMapper;
 import vn.moc.orderapi.dto.OrderResponse;
 
@@ -38,20 +38,20 @@ public class OrderController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // GET /orders?khach=Lan&page=0&size=20&sort=createdAt,desc ; mọi tham số đều không bắt buộc.
+    // GET /orders?customer=Lan&page=0&size=20&sort=createdAt,desc ; every parameter is optional.
     @GetMapping("/orders")
-    public Page<OrderResponse> list(@RequestParam(required = false) String khach,
+    public Page<OrderResponse> list(@RequestParam(required = false) String customer,
                                     @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return mapper.toResponses(service.timDon(khach, pageable));
+        return mapper.toResponses(service.findOrders(customer, pageable));
     }
 
-    @ApiResponse(responseCode = "201", description = "Đã tạo đơn; header Location trỏ tới đơn mới")
+    @ApiResponse(responseCode = "201", description = "Order created; the Location header points to the new order")
     @PostMapping("/orders")
-    public ResponseEntity<OrderResponse> create(@Valid @RequestBody DatMonRequest don) {
-        List<OrderService.DongDat> dongs = don.lines().stream()
-                .map(d -> new OrderService.DongDat(d.menuItemId(), d.quantity()))
+    public ResponseEntity<OrderResponse> create(@Valid @RequestBody PlaceOrderRequest order) {
+        List<OrderService.OrderedLine> dongs = order.lines().stream()
+                .map(d -> new OrderService.OrderedLine(d.menuItemId(), d.quantity()))
                 .toList();
-        Order moi = service.datMon(don.customerName(), dongs);
-        return ResponseEntity.created(URI.create("/orders/" + moi.getId())).body(mapper.toResponse(moi));
+        Order created = service.placeOrder(order.customerName(), dongs);
+        return ResponseEntity.created(URI.create("/orders/" + created.getId())).body(mapper.toResponse(created));
     }
 }

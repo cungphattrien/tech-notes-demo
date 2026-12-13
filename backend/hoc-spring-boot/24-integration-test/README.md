@@ -1,23 +1,23 @@
-# Tập 24: Integration test Spring Boot với Testcontainers
+# Episode 24: Spring Boot integration tests with Testcontainers
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 23 (`../23-unit-test/`, Spring Boot 4.1.2, Testcontainers, PostgreSQL 17). Dữ liệu quán Mộc là minh họa. Mã ứng dụng (`src/main`) không đổi; tập này chỉ sửa cách tổ chức test.
+Continues the `order-api` of episode 23 (`../23-unit-test/`, Spring Boot 4.1.2, Testcontainers, PostgreSQL 17). The Mộc shop data is sample data. The application code (`src/main`) does not change; this episode only changes how the tests are organized.
 
-## Thay đổi so với tập 23
+## Changes from episode 23
 
-- `KiemThuTichHop`: lớp cha chung của mọi test tích hợp (`@SpringBootTest` với một bộ properties chung, `@AutoConfigureMockMvc`, `@Import` TestcontainersConfiguration và BeanThuNghiem). 21 class test kế thừa nó thay vì tự khai báo cấu hình.
-- `BeanThuNghiem`: các bean thử nghiệm của `BayTransactionalTest` chuyển ra ngoài để không tách context riêng.
-- `PersistenceContextTest`: bỏ property bật log SQL riêng (tách context); bật log khi cần bằng `-Dlogging.level.org.hibernate.SQL=DEBUG`.
-- `DongMonTest`: tự tạo đơn qua `POST /orders` và xóa sau mỗi test, không sửa đơn của dữ liệu mẫu nữa.
-- `TimDonTest`: không ghi cứng số 603, tính số đơn thật bằng câu đếm EXISTS.
+- `IntegrationTestBase`: the common parent of every integration test (`@SpringBootTest` with one shared set of properties, `@AutoConfigureMockMvc`, `@Import` of TestcontainersConfiguration and ExperimentBean). 21 test classes extend it instead of declaring their own configuration.
+- `ExperimentBean`: the experiment beans of `TransactionalPitfallsTest` moved out so they do not split off a separate context.
+- `PersistenceContextTest`: removed the property that turned on its own SQL log (it split the context); turn the log on when needed with `-Dlogging.level.org.hibernate.SQL=DEBUG`.
+- `OrderLineTest`: creates its own order through `POST /orders` and deletes it after each test, no longer editing orders of the sample data.
+- `FindOrdersTest`: does not hardcode 603, it computes the real number of orders with an EXISTS count statement.
 
-Kết quả đo trên máy viết bài: trước 6 context, 5 container PostgreSQL, 44 giây; sau 2 context (một là `@WebMvcTest`), 1 container, khoảng 20–24 giây. 97 test.
+Measured on the author's machine: before, 6 contexts, 5 PostgreSQL containers, 44 seconds; after, 2 contexts (one is `@WebMvcTest`), 1 container, about 20–24 seconds. 97 tests.
 
-## Chạy
+## Run
 
 ```bash
-mvn test                                                         # 97 test, cần Docker
-mvn test -Dlogging.level.org.springframework.test.context.cache=DEBUG   # in thống kê cache context
-mvn test -Dsurefire.runOrder=random                              # chạy các class theo thứ tự ngẫu nhiên
+mvn test                                                         # 97 tests, needs Docker
+mvn test -Dlogging.level.org.springframework.test.context.cache=DEBUG   # print context cache statistics
+mvn test -Dsurefire.runOrder=random                              # run the classes in random order
 ```

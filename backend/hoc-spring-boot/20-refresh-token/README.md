@@ -1,27 +1,27 @@
-# Tập 20: Refresh token và phân quyền theo vai trò trong Spring Security
+# Episode 20: Refresh tokens and role-based authorization in Spring Security
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 19 (`../19-security-jwt/`, Spring Boot 4.1.2, Spring Security 7.1.2). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 19 (`../19-security-jwt/`, Spring Boot 4.1.2, Spring Security 7.1.2). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 19
+## Changes from episode 19
 
-- Migration `V6__vai_tro_va_refresh_token.sql`: cột `users.role` (`NHAN_VIEN`, `QUAN_LY`), bảng `refresh_tokens` (mã băm SHA-256, `family`, `expires_at`, `used_at`, `revoked_at`). Dữ liệu mẫu `V6_1__quan_ly_mau.sql`: tài khoản `quan-ly`, mật khẩu `quan-ly-dev-456`.
-- `VaiTro` (enum), `TaiKhoan.role`; `TokenService` thêm claim `roles`.
-- `BaoMatConfig`: `@EnableMethodSecurity`; `POST/PUT/DELETE /menu` cần `ROLE_QUAN_LY`; `JwtAuthenticationConverter` đọc claim `roles` thành `ROLE_...` (thiếu nó, quản lý vẫn bị 403).
-- `NhatKyService.cuaDon`: `@PreAuthorize("hasRole('QUAN_LY')")`.
-- `XuLyLoiToanCuc`: `AccessDeniedException` trả 403 (thiếu nó, `@PreAuthorize` từ chối thành 500); `RefreshTokenKhongHopLeException` trả 401.
-- `RefreshToken`, `RefreshTokenRepository` (`danhDauDaDung` chỉ cập nhật khi chưa dùng, `thuHoiCaHo`), `RefreshTokenService` (cấp, đổi có rotation, phát hiện dùng lại thì thu hồi cả family, đăng xuất).
-- `AuthController`: `POST /auth/login` trả thêm `refreshToken`; `POST /auth/refresh`; `POST /auth/logout`.
-- Test: `PhanQuyenTest` (5), `RefreshTokenTest` (5); các test sửa thực đơn hoặc xem nhật ký chạy với `@WithMockUser(roles = "QUAN_LY")`.
+- Migration `V6__roles_and_refresh_tokens.sql`: the column `users.role` (`STAFF`, `MANAGER`), the table `refresh_tokens` (SHA-256 hash, `family`, `expires_at`, `used_at`, `revoked_at`). Sample data `V6_1__sample_manager.sql`: the account `manager`, password `quan-ly-dev-456`.
+- `Role` (enum), `Account.role`; `TokenService` adds the `roles` claim.
+- `SecurityConfig`: `@EnableMethodSecurity`; `POST/PUT/DELETE /menu` need `ROLE_MANAGER`; `JwtAuthenticationConverter` reads the `roles` claim into `ROLE_...` (without it a manager still gets 403).
+- `EventLogService.ofOrder`: `@PreAuthorize("hasRole('MANAGER')")`.
+- `GlobalExceptionHandler`: `AccessDeniedException` returns 403 (without it `@PreAuthorize` rejection becomes 500); `InvalidRefreshTokenException` returns 401.
+- `RefreshToken`, `RefreshTokenRepository` (`markUsed` updates only when not yet used, `revokeFamily`), `RefreshTokenService` (issue, exchange with rotation, detect reuse and then revoke the whole family, logout).
+- `AuthController`: `POST /auth/login` also returns `refreshToken`; `POST /auth/refresh`; `POST /auth/logout`.
+- Test: `AuthorizationTest` (5), `RefreshTokenTest` (5); the tests that edit the menu or view the event log run with `@WithMockUser(roles = "MANAGER")`.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 68 test
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
-curl -X POST localhost:8081/auth/login -H "Content-Type: application/json" -d '{"username":"quan-ly","password":"quan-ly-dev-456"}'
+curl -X POST localhost:8081/auth/login -H "Content-Type: application/json" -d '{"username":"manager","password":"quan-ly-dev-456"}'
 curl -X POST localhost:8081/auth/refresh -H "Content-Type: application/json" -d '{"refreshToken":"..."}'
 ```

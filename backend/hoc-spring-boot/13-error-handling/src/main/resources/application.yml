@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: order-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/order_api
+    username: order_api
+    # The password comes from the environment variable DB_PASSWORD; the value after the colon is for the dev machine only (compose.yaml)
+    password: ${DB_PASSWORD:order_api_dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # only check that the entities match the existing tables, never create or change tables
+  data:
+    web:
+      pageable:
+        serialization-mode: via-dto   # the JSON of Page has a stable structure: content + page
+        max-page-size: 100            # a client asking for size=100000 still gets at most 100 rows
+
+server:
+  port: 8080
+
+# The discount rule of the Mộc shop (see backend/DOMAIN.md): orders of at least `threshold` dong get `percent` % off.
+moc:
+  discount:
+    threshold: 100000
+    percent: 10
+
+logging:
+  pattern:
+    # Put the request id (set in TimingFilter) into each log line; leave empty if there is none
+    correlation: "[%X{requestId:-}] "

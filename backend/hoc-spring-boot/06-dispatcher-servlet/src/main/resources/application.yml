@@ -5,8 +5,8 @@ spring:
 server:
   port: 8080
 
-# Quy tắc giảm giá của quán Mộc (xem backend/DOMAIN.md): đơn từ nguong đồng trở lên giảm phan-tram %.
+# The discount rule of the Mộc shop (see backend/DOMAIN.md): orders of at least `threshold` dong get `percent` % off.
 moc:
-  giam-gia:
-    nguong: 100000
-    phan-tram: 10
+  discount:
+    threshold: 100000
+    percent: 10

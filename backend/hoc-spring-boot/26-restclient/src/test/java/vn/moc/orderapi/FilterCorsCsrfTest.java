@@ -16,10 +16,10 @@ import org.springframework.http.MediaType;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.web.servlet.MockMvc;
 
-// Chuỗi filter của order-api, CORS cho trang đặt món, lỗi 401/403 từ filter có thân ProblemDetail.
-class FilterCorsCsrfTest extends KiemThuTichHop {
+// The filter chain of order-api, CORS for the ordering page, and 401/403 errors from the filter with a ProblemDetail body.
+class FilterCorsCsrfTest extends IntegrationTestBase {
 
-    static final String TRANG_DAT_MON = "http://localhost:5173";
+    static final String ORDER_PAGE = "http://localhost:5173";
 
     @Autowired
     MockMvc mockMvc;
@@ -29,13 +29,13 @@ class FilterCorsCsrfTest extends KiemThuTichHop {
 
     String accessToken() throws Exception {
         String json = mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"thu-ngan\",\"password\":\"moc-dev-123\"}"))
+                        .content("{\"username\":\"cashier\",\"password\":\"moc-dev-123\"}"))
                 .andReturn().getResponse().getContentAsString();
         return "Bearer " + json.replaceAll(".*\"accessToken\":\"([^\"]+)\".*", "$1");
     }
 
     @Test
-    void chuoiFilterCoCorsTruocBearerVaKhongCoCsrf() {
+    void filterChainHasCorsBeforeBearerAndNoCsrf() {
         List<String> ten = springSecurity.getFilterChains().get(0).getFilters().stream()
                 .map(f -> f.getClass().getSimpleName())
                 .toList();
@@ -48,56 +48,56 @@ class FilterCorsCsrfTest extends KiemThuTichHop {
     }
 
     @Test
-    void preflightTuTrangDatMonDuocTraLoiKhongCanToken() throws Exception {
+    void preflightFromOrderPageIsAnsweredWithoutToken() throws Exception {
         mockMvc.perform(options("/orders/2")
-                        .header("Origin", TRANG_DAT_MON)
+                        .header("Origin", ORDER_PAGE)
                         .header("Access-Control-Request-Method", "GET")
                         .header("Access-Control-Request-Headers", "authorization"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", TRANG_DAT_MON))
+                .andExpect(header().string("Access-Control-Allow-Origin", ORDER_PAGE))
                 .andExpect(header().string("Access-Control-Max-Age", "3600"));
     }
 
     @Test
-    void originLaBiTuChoi() throws Exception {
+    void foreignOriginIsRejected() throws Exception {
         mockMvc.perform(options("/orders/2")
-                        .header("Origin", "https://trang-la.example")
+                        .header("Origin", "https://unknown-site.example")
                         .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     @Test
-    void responseThatCoHeaderChoTrinhDuyetVaDocDuocRequestId() throws Exception {
-        mockMvc.perform(get("/orders/2").header("Origin", TRANG_DAT_MON).header("Authorization", accessToken()))
+    void realResponseHasHeadersForBrowserAndReadableRequestId() throws Exception {
+        mockMvc.perform(get("/orders/2").header("Origin", ORDER_PAGE).header("Authorization", accessToken()))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", TRANG_DAT_MON))
+                .andExpect(header().string("Access-Control-Allow-Origin", ORDER_PAGE))
                 .andExpect(header().string("Access-Control-Expose-Headers", org.hamcrest.Matchers.containsString("X-Request-Id")));
     }
 
     @Test
-    void loi401TuFilterCoThanProblemDetail() throws Exception {
+    void error401FromFilterHasProblemDetailBody() throws Exception {
         mockMvc.perform(get("/orders/2"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.title").value("Cần đăng nhập"))
+                .andExpect(jsonPath("$.title").value("Login required"))
                 .andExpect(jsonPath("$.requestId").exists())
                 .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")));
     }
 
     @Test
-    void loi403TuLuatUrlCoThanProblemDetail() throws Exception {
+    void error403FromUrlRuleHasProblemDetailBody() throws Exception {
         mockMvc.perform(post("/menu").header("Authorization", accessToken()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Trà tắc\",\"price\":25000,\"description\":\"Thử\"}"))
+                        .content("{\"name\":\"Trà tắc\",\"price\":25000,\"description\":\"Try\"}"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.title").value("Không đủ quyền"))
+                .andExpect(jsonPath("$.title").value("Not enough permission"))
                 .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.containsString("insufficient_scope")));
     }
 
     @Test
-    void postKhongCanCsrfTokenViApiDungBearerToken() throws Exception {
+    void postNeedsNoCsrfTokenBecauseApiUsesBearerToken() throws Exception {
         mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"thu-ngan\",\"password\":\"moc-dev-123\"}"))
+                        .content("{\"username\":\"cashier\",\"password\":\"moc-dev-123\"}"))
                 .andExpect(status().isOk());
     }
 }

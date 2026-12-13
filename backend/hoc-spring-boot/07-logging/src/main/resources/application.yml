@@ -5,13 +5,13 @@ spring:
 server:
   port: 8080
 
-# Quy tắc giảm giá của quán Mộc (xem backend/DOMAIN.md): đơn từ nguong đồng trở lên giảm phan-tram %.
+# The discount rule of the Mộc shop (see backend/DOMAIN.md): orders of at least `threshold` dong get `percent` % off.
 moc:
-  giam-gia:
-    nguong: 100000
-    phan-tram: 10
+  discount:
+    threshold: 100000
+    percent: 10
 
 logging:
   pattern:
-    # Chèn mã request (đặt trong ThoiGianFilter) vào mỗi dòng log; để trống nếu không có
+    # Put the request id (set in TimingFilter) into each log line; leave empty if there is none
     correlation: "[%X{requestId:-}] "

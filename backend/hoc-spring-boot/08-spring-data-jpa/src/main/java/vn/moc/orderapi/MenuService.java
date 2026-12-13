@@ -26,12 +26,12 @@ public class MenuService {
         return repository.save(new MenuItem(name, price));
     }
 
-    // Không gọi save: trong một transaction, Hibernate tự thấy đối tượng đã đổi và ghi xuống khi commit.
+    // No save call: inside a transaction, Hibernate sees the object changed and writes it on commit.
     @Transactional
     public Optional<MenuItem> update(long id, String name, long price) {
-        Optional<MenuItem> mon = repository.findById(id);
-        mon.ifPresent(m -> m.doiTenVaGia(name, price));
-        return mon;
+        Optional<MenuItem> item = repository.findById(id);
+        item.ifPresent(m -> m.changeNameAndPrice(name, price));
+        return item;
     }
 
     public boolean delete(long id) {

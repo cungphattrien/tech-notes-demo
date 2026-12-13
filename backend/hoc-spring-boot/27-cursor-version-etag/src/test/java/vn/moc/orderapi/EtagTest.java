@@ -18,10 +18,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-// ETag của GET /orders/{id}: đơn không đổi thì 304 và chỉ tốn một câu SQL một cột; đơn đổi thì ETag đổi.
+// The ETag of GET /orders/{id}: an unchanged order returns 304 and costs only one single-column SQL statement; a changed order changes the ETag.
 @Transactional
-@WithMockUser(username = "thu-ngan")
-class EtagTest extends KiemThuTichHop {
+@WithMockUser(username = "cashier")
+class EtagTest extends IntegrationTestBase {
 
     @Autowired
     MockMvc mockMvc;
@@ -32,47 +32,47 @@ class EtagTest extends KiemThuTichHop {
     @Autowired
     EntityManagerFactory emf;
 
-    String layEtag(String phienBan) throws Exception {
+    String fetchEtag(String version) throws Exception {
         var req = get("/orders/3");
-        if (phienBan != null) {
-            req.header("API-Version", phienBan);
+        if (version != null) {
+            req.header("API-Version", version);
         }
         return mockMvc.perform(req).andExpect(status().isOk()).andReturn().getResponse().getHeader(HttpHeaders.ETAG);
     }
 
     @Test
-    void donKhongDoiThiTra304ChiMotCauSql() throws Exception {
-        String etag = layEtag(null);
+    void unchangedOrderReturns304WithOneSqlStatement() throws Exception {
+        String etag = fetchEtag(null);
         assertThat(etag).isNotBlank();
 
-        Statistics thongKe = emf.unwrap(SessionFactory.class).getStatistics();
-        thongKe.clear();
+        Statistics statistics = emf.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
         var kq = mockMvc.perform(get("/orders/3").header(HttpHeaders.IF_NONE_MATCH, etag))
                 .andExpect(status().isNotModified())
                 .andReturn().getResponse();
         assertThat(kq.getContentAsString()).isEmpty();
-        assertThat(thongKe.getPrepareStatementCount()).isEqualTo(1);   // chỉ select updated_at
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);   // selects only updated_at
     }
 
     @Test
-    void donDoiThiEtagDoiVaTraLaiDayDu() throws Exception {
-        String etagCu = layEtag(null);
+    void changedOrderChangesEtagAndReturnsFullBody() throws Exception {
+        String oldEtag = fetchEtag(null);
         mockMvc.perform(patch("/orders/3/lines/4").contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":5}"))
                 .andExpect(status().isOk());
         em.flush();
 
-        mockMvc.perform(get("/orders/3").header(HttpHeaders.IF_NONE_MATCH, etagCu))
+        mockMvc.perform(get("/orders/3").header(HttpHeaders.IF_NONE_MATCH, oldEtag))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ETAG, org.hamcrest.Matchers.not(etagCu)));
+                .andExpect(header().string(HttpHeaders.ETAG, org.hamcrest.Matchers.not(oldEtag)));
     }
 
     @Test
-    void etagCuaHaiPhienBanKhacNhau() throws Exception {
-        String ban1 = layEtag(null);
-        String ban2 = layEtag("2.0");
-        assertThat(ban1).isNotEqualTo(ban2);
-        // gửi ETag của bản 1 khi xin bản 2: không được trả 304, vì nội dung khác
-        mockMvc.perform(get("/orders/3").header("API-Version", "2.0").header(HttpHeaders.IF_NONE_MATCH, ban1))
+    void etagsOfTwoVersionsDiffer() throws Exception {
+        String v1 = fetchEtag(null);
+        String v2 = fetchEtag("2.0");
+        assertThat(v1).isNotEqualTo(v2);
+        // sends the ETag of v1 when asking for v2: must not return 304, because the content differs
+        mockMvc.perform(get("/orders/3").header("API-Version", "2.0").header(HttpHeaders.IF_NONE_MATCH, v1))
                 .andExpect(status().isOk());
     }
 }

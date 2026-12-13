@@ -9,16 +9,16 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-// Bật auditing cho JPA. Để ở class cấu hình riêng (không đặt trên OrderApiApplication), để các test chỉ dựng
-// một lát ứng dụng (ví dụ @WebMvcTest, không có JPA) không bị bắt dựng thêm phần auditing.
+// Turn on auditing for JPA. Kept in its own configuration class (not on OrderApiApplication) so tests that build only
+// a slice of the application (for example @WebMvcTest, with no JPA) are not forced to build the auditing part too.
 @Configuration
 @EnableJpaAuditing
 public class AuditConfig {
 
-    // "Người đang làm" là tên đăng nhập trong SecurityContext: với JWT, đó là claim sub (ví dụ "thu-ngan").
-    // Request chưa đăng nhập có AnonymousAuthenticationToken tên "anonymousUser": không ghi tên đó vào đơn.
+    // "The current user" is the username in the SecurityContext: with a JWT, that is the sub claim (for example "thu-ngan").
+    // A request that is not logged in has an AnonymousAuthenticationToken named "anonymousUser": do not record that name on the order.
     @Bean
-    AuditorAware<String> nguoiDangLam() {
+    AuditorAware<String> currentUser() {
         return () -> Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
                 .filter(Authentication::isAuthenticated)
                 .filter(auth -> !(auth instanceof AnonymousAuthenticationToken))

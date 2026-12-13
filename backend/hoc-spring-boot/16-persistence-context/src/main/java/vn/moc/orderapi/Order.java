@@ -16,9 +16,9 @@ import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import vn.moc.orderapi.loi.KhongTimThayException;
+import vn.moc.orderapi.errors.NotFoundException;
 
-// Một đơn hàng (bảng orders) cùng các dòng món của nó (bảng order_lines).
+// An order (the orders table) with its item lines (the order_lines table).
 @Entity
 @Table(name = "orders")
 @Getter
@@ -29,19 +29,19 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String customerName;              // cột customer_name
+    private String customerName;              // column customer_name
 
-    @Enumerated(EnumType.STRING)              // lưu chữ "NEW", không lưu số thứ tự 0
+    @Enumerated(EnumType.STRING)              // stores the text "NEW", not the ordinal 0
     private OrderStatus status;
 
-    private LocalDateTime createdAt;          // cột created_at
+    private LocalDateTime createdAt;          // column created_at
 
-    // Phía "một" của quan hệ. mappedBy = "order": khóa ngoại nằm ở trường order của OrderLine.
-    // cascade ALL: lưu, xóa đơn thì lưu, xóa luôn các dòng. orphanRemoval: dòng bị bỏ khỏi danh sách thì bị xóa khỏi bảng.
-    // @OneToMany mặc định là LAZY: chỉ tải các dòng khi có ai đọc tới lines.
+    // The "one" side of the relationship. mappedBy = "order": the foreign key sits in the order field of OrderLine.
+    // cascade ALL: saving or deleting the order saves or deletes its lines. orphanRemoval: a line removed from the list is deleted from the table.
+    // @OneToMany is LAZY by default: the lines are loaded only when someone reads lines.
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("id")                            // các dòng luôn theo thứ tự thêm vào; thiếu nó, database trả thứ tự tùy ý
-    @Getter(AccessLevel.NONE)                 // không để Lombok sinh getter trả thẳng danh sách bên trong
+    @OrderBy("id")                            // lines always follow the order they were added; without this, the database returns any order
+    @Getter(AccessLevel.NONE)                 // do not let Lombok generate a getter that returns the inner list directly
     private List<OrderLine> lines = new ArrayList<>();
 
     public Order(String customerName, LocalDateTime createdAt) {
@@ -50,47 +50,47 @@ public class Order {
         this.createdAt = createdAt;
     }
 
-    // Cách DUY NHẤT để thêm dòng: tạo dòng với tham chiếu ngược về đơn này, nên hai phía luôn khớp nhau.
-    public OrderLine themMon(MenuItem mon, int quantity) {
-        OrderLine dong = new OrderLine(this, mon, quantity);
-        lines.add(dong);
-        return dong;
+    // The ONLY way to add a line: create the line with a back reference to this order, so both sides always match.
+    public OrderLine addItem(MenuItem item, int quantity) {
+        OrderLine line = new OrderLine(this, item, quantity);
+        lines.add(line);
+        return line;
     }
 
-    public void doiSoLuong(long lineId, int quantity) {
-        timDong(lineId).doiSoLuong(quantity);
+    public void changeQuantity(long lineId, int quantity) {
+        findLine(lineId).changeQuantity(quantity);
     }
 
-    // Bỏ dòng khỏi danh sách: nhờ orphanRemoval, Hibernate xóa đúng một dòng trong bảng.
-    public void xoaDong(long lineId) {
-        lines.remove(timDong(lineId));
+    // Remove a line from the list: thanks to orphanRemoval, Hibernate deletes exactly one row in the table.
+    public void deleteLine(long lineId) {
+        lines.remove(findLine(lineId));
     }
 
-    // Bỏ mọi dòng: nhờ orphanRemoval, Hibernate xóa chúng khỏi bảng ở lần flush tiếp theo.
-    public void xoaHetDong() {
+    // Remove every line: thanks to orphanRemoval, Hibernate deletes them from the table at the next flush.
+    public void deleteAllLines() {
         lines.clear();
     }
 
-    private OrderLine timDong(long lineId) {
+    private OrderLine findLine(long lineId) {
         for (OrderLine d : lines) {
             if (d.getId() != null && d.getId() == lineId) {
                 return d;
             }
         }
-        throw new KhongTimThayException("dòng món", lineId);
+        throw new NotFoundException("order line", lineId);
     }
 
-    // Bản chỉ đọc: bên ngoài xem được các dòng nhưng không thêm, xóa được.
+    // Read-only view: outsiders can see the lines but cannot add or remove them.
     public List<OrderLine> getLines() {
         return List.copyOf(lines);
     }
 
-    // Tổng tiền tính từ giá lúc đặt của từng dòng; Jackson in ra thành trường "total".
+    // The total is computed from the price at order time of each line; Jackson prints it as the "total" field.
     public long getTotal() {
-        long tong = 0;
+        long total = 0;
         for (OrderLine d : lines) {
-            tong += d.thanhTien();
+            total += d.lineTotal();
         }
-        return tong;
+        return total;
     }
 }

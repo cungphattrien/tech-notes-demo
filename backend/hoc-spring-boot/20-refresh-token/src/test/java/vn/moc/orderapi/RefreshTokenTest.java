@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-// Refresh token: đổi lấy cặp mới, token cũ không dùng lại được, dùng lại thì thu hồi cả family, đăng xuất.
+// Refresh token: exchange for a new pair, the old token cannot be reused, reuse revokes the whole family, logout.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -28,66 +28,66 @@ class RefreshTokenTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    static String lay(String json, String truong) {
-        return json.replaceAll(".*\"" + truong + "\":\"([^\"]+)\".*", "$1");
+    static String extract(String json, String field) {
+        return json.replaceAll(".*\"" + field + "\":\"([^\"]+)\".*", "$1");
     }
 
-    String dangNhap() throws Exception {
+    String login() throws Exception {
         return mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"thu-ngan\",\"password\":\"moc-dev-123\"}"))
+                        .content("{\"username\":\"cashier\",\"password\":\"moc-dev-123\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
 
-    ResultActions doi(String refreshToken) throws Exception {
+    ResultActions refresh(String refreshToken) throws Exception {
         return mockMvc.perform(post("/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"refreshToken\":\"" + refreshToken + "\"}"));
     }
 
     @Test
-    void doiDuocCapMoiVaAccessTokenMoiDungDuoc() throws Exception {
-        String r1 = lay(dangNhap(), "refreshToken");
+    void refreshIssuesNewTokensAndNewAccessTokenWorks() throws Exception {
+        String r1 = extract(login(), "refreshToken");
 
-        String moi = doi(r1).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String created = refresh(r1).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
-        assertThat(lay(moi, "refreshToken")).isNotEqualTo(r1);
-        mockMvc.perform(get("/orders/2").header("Authorization", "Bearer " + lay(moi, "accessToken")))
+        assertThat(extract(created, "refreshToken")).isNotEqualTo(r1);
+        mockMvc.perform(get("/orders/2").header("Authorization", "Bearer " + extract(created, "accessToken")))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void dungLaiTokenCuThiThuHoiCaFamily() throws Exception {
-        String r1 = lay(dangNhap(), "refreshToken");
-        String r2 = lay(doi(r1).andReturn().getResponse().getContentAsString(), "refreshToken");
+    void reusingOldTokenRevokesWholeFamily() throws Exception {
+        String r1 = extract(login(), "refreshToken");
+        String r2 = extract(refresh(r1).andReturn().getResponse().getContentAsString(), "refreshToken");
 
-        doi(r1).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.detail").value("Refresh token đã được dùng"));
-        // Token mới nhất cũng bị thu hồi: kẻ giữ r1 và người dùng thật đều phải đăng nhập lại.
-        doi(r2).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.detail").value("Refresh token đã bị thu hồi"));
+        refresh(r1).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.detail").value("The refresh token has already been used"));
+        // The newest token is revoked too: the one holding r1 and the real user must both log in again.
+        refresh(r2).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.detail").value("The refresh token has been revoked"));
     }
 
     @Test
-    void dangXuatThiKhongDoiDuocNua() throws Exception {
-        String r1 = lay(dangNhap(), "refreshToken");
+    void afterLogoutRefreshNoLongerWorks() throws Exception {
+        String r1 = extract(login(), "refreshToken");
 
         mockMvc.perform(post("/auth/logout").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + r1 + "\"}"))
                 .andExpect(status().isNoContent());
-        doi(r1).andExpect(status().isUnauthorized());
+        refresh(r1).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void tokenBiaThi401() throws Exception {
-        doi("khong-phai-token-nao").andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.detail").value("Refresh token không tồn tại"));
+    void forgedTokenGives401() throws Exception {
+        refresh("not-a-token").andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("The refresh token does not exist"));
     }
 
     @Test
-    void databaseChiLuuMaBam() throws Exception {
-        String r1 = lay(dangNhap(), "refreshToken");
+    void databaseStoresOnlyTheHash() throws Exception {
+        String r1 = extract(login(), "refreshToken");
 
-        Integer coTokenGoc = jdbc.queryForObject("select count(*) from refresh_tokens where token_hash = ?", Integer.class, r1);
-        assertThat(coTokenGoc).isZero();
+        Integer hasOriginalToken = jdbc.queryForObject("select count(*) from refresh_tokens where token_hash = ?", Integer.class, r1);
+        assertThat(hasOriginalToken).isZero();
         assertThat(jdbc.queryForList("select token_hash from refresh_tokens", String.class))
-                .allSatisfy(h -> assertThat(h).hasSize(64).matches("[0-9a-f]+"));   // SHA-256 dạng hex
+                .allSatisfy(h -> assertThat(h).hasSize(64).matches("[0-9a-f]+"));   // SHA-256 in hex
     }
 }

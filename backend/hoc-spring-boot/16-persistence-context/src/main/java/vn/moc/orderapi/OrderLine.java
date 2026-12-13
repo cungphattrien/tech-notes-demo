@@ -12,8 +12,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Một dòng món của đơn, giờ là một ENTITY có id riêng (bảng order_lines, migration V3).
-// unitPrice vẫn là giá lúc đặt: đổi giá món về sau không làm đổi đơn cũ.
+// One item line of an order, now an ENTITY with its own id (table order_lines, migration V3).
+// unitPrice is still the price at order time: a later price change does not change old orders.
 @Entity
 @Table(name = "order_lines")
 @Getter
@@ -24,13 +24,13 @@ public class OrderLine {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Phía "nhiều" của quan hệ: cột order_id. Đây là phía sở hữu (owning side), Hibernate ghi khóa ngoại từ đây.
+    // The "many" side of the relationship: column order_id. This is the owning side; Hibernate writes the foreign key from here.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_id")
-    @Getter(AccessLevel.NONE)                 // không cần đi ngược từ dòng về đơn ở ngoài class
+    @Getter(AccessLevel.NONE)                 // no need to go from the line back to the order outside the class
     private Order order;
 
-    // Món của dòng này: cột menu_item_id. LAZY: chỉ tải MenuItem khi có ai đọc tới nó.
+    // The item of this line: column menu_item_id. LAZY: MenuItem is loaded only when someone reads it.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "menu_item_id")
     private MenuItem menuItem;
@@ -46,11 +46,11 @@ public class OrderLine {
         this.unitPrice = menuItem.getPrice();
     }
 
-    void doiSoLuong(int quantity) {
+    void changeQuantity(int quantity) {
         this.quantity = quantity;
     }
 
-    public long thanhTien() {
+    public long lineTotal() {
         return quantity * unitPrice;
     }
 }

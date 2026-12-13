@@ -5,135 +5,135 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.moc.orderapi.doluong.DoThoiGian;
+import vn.moc.orderapi.measure.Timed;
 import vn.moc.orderapi.dto.DtoMapper;
 import vn.moc.orderapi.dto.OrderResponse;
-import vn.moc.orderapi.loi.KhongTimThayException;
-import vn.moc.orderapi.loi.MonKhongTonTaiException;
+import vn.moc.orderapi.errors.NotFoundException;
+import vn.moc.orderapi.errors.ItemNotFoundException;
 
 @Service
 public class OrderService {
 
-    // Một dòng trong yêu cầu đặt món: món nào, bao nhiêu ly.
-    public record DongDat(long menuItemId, int quantity) {
+    // One line of the order request: which item, how many cups.
+    public record OrderedLine(long menuItemId, int quantity) {
     }
 
     private final OrderRepository orders;
     private final MenuRepository menu;
     private final DtoMapper dto;
-    private final NhatKyService nhatKy;
-    private final CongThanhToan thanhToan;
+    private final EventLogService eventLog;
+    private final PaymentGateway pay;
 
     public OrderService(OrderRepository orders, MenuRepository menu, DtoMapper dto,
-                        NhatKyService nhatKy, CongThanhToan thanhToan) {
+                        EventLogService eventLog, PaymentGateway pay) {
         this.orders = orders;
         this.menu = menu;
         this.dto = dto;
-        this.nhatKy = nhatKy;
-        this.thanhToan = thanhToan;
+        this.eventLog = eventLog;
+        this.pay = pay;
     }
 
-    // Đọc và chuyển sang DTO TRONG cùng một transaction: các quan hệ LAZY được tải ở đây,
-    // trước khi transaction đóng. Controller chỉ nhận DTO, không đụng tới entity.
+    // Read and convert to DTO INSIDE the same transaction: the LAZY relationships are loaded here,
+    // before the transaction closes. The controller only receives DTOs and never touches entities.
     @Transactional(readOnly = true)
-    public OrderResponse xemDon(long id) {
-        return dto.toResponse(timDon(id));
+    public OrderResponse viewOrder(long id) {
+        return dto.toResponse(findOrders(id));
     }
 
-    // Tìm đơn theo mọi điều kiện người dùng nhập (DonSpecs ghép chúng lại), có phân trang.
+    // Find orders by every condition the user enters (OrderSpecs combines them), with paging.
     @Transactional(readOnly = true)
-    public Page<OrderResponse> timDon(DonTimKiem tim, Pageable pageable) {
-        return orders.findAll(DonSpecs.theo(tim), pageable).map(dto::toResponse);
+    public Page<OrderResponse> findOrders(OrderSearch search, Pageable pageable) {
+        return orders.findAll(OrderSpecs.by(search), pageable).map(dto::toResponse);
     }
 
-    // Cùng điều kiện, nhưng trả bản tóm tắt (projection), không tải các dòng món.
+    // The same conditions, but returning a summary (projection) without loading the item lines.
     @Transactional(readOnly = true)
-    public Page<DonTomTat> timTomTat(DonTimKiem tim, Pageable pageable) {
-        return orders.findBy(DonSpecs.theo(tim), q -> q.as(DonTomTat.class).page(pageable));
+    public Page<OrderSummary> findSummary(OrderSearch search, Pageable pageable) {
+        return orders.findBy(OrderSpecs.by(search), q -> q.as(OrderSummary.class).page(pageable));
     }
 
-    // Lấy giá hiện tại của từng món làm unitPrice, rồi lưu đơn cùng các dòng trong một transaction.
-    @DoThoiGian
+    // Take the current price of each item as unitPrice, then save the order with its lines in one transaction.
+    @Timed
     @Transactional
-    public OrderResponse datMon(String customerName, List<DongDat> dongs) {
-        Order don = new Order(customerName);
-        for (DongDat d : dongs) {
-            MenuItem mon = menu.findById(d.menuItemId())
-                    .orElseThrow(() -> new MonKhongTonTaiException(d.menuItemId()));
-            don.themMon(mon, d.quantity());
+    public OrderResponse placeOrder(String customerName, List<OrderedLine> dongs) {
+        Order order = new Order(customerName);
+        for (OrderedLine d : dongs) {
+            MenuItem item = menu.findById(d.menuItemId())
+                    .orElseThrow(() -> new ItemNotFoundException(d.menuItemId()));
+            order.addItem(item, d.quantity());
         }
-        return dto.toResponse(orders.save(don));
+        return dto.toResponse(orders.save(order));
     }
 
     @Transactional
-    public OrderResponse doiSoLuong(long orderId, long lineId, int quantity) {
-        Order don = timDon(orderId);
-        don.doiSoLuong(lineId, quantity);
-        return dtoSauFlush(don);
+    public OrderResponse changeQuantity(long orderId, long lineId, int quantity) {
+        Order order = findOrders(orderId);
+        order.changeQuantity(lineId, quantity);
+        return dtoAfterFlush(order);
     }
 
     @Transactional
-    public OrderResponse xoaDong(long orderId, long lineId) {
-        Order don = timDon(orderId);
-        don.xoaDong(lineId);
-        return dtoSauFlush(don);
+    public OrderResponse deleteLine(long orderId, long lineId) {
+        Order order = findOrders(orderId);
+        order.deleteLine(lineId);
+        return dtoAfterFlush(order);
     }
 
-    // Thay toàn bộ dòng món của đơn (PUT). Hai lần flush có chủ ý, xem bài persistence context:
-    // 1) sau khi bỏ dòng cũ: ép Hibernate chạy DELETE ngay, trước khi thêm dòng mới cùng món,
-    //    vì khi flush, Hibernate chạy INSERT trước DELETE và sẽ vấp ràng buộc UNIQUE (order_id, menu_item_id).
-    // 2) sau khi thêm dòng mới: để dòng mới có id trước khi dựng DTO trả về.
-    @DoThoiGian
+    // Replace all the lines of the order (PUT). Two deliberate flushes, see the persistence context lesson:
+    // 1) after removing the old lines: force Hibernate to run DELETE now, before adding new lines with the same item,
+    //    because on flush Hibernate runs INSERT before DELETE and would hit the UNIQUE constraint (order_id, menu_item_id).
+    // 2) after adding the new lines: so the new lines have ids before the returned DTO is built.
+    @Timed
     @Transactional
-    public OrderResponse thayDongMon(long orderId, List<DongDat> dongs) {
-        Order don = timDon(orderId);
-        don.xoaHetDong();
+    public OrderResponse replaceLines(long orderId, List<OrderedLine> dongs) {
+        Order order = findOrders(orderId);
+        order.deleteAllLines();
         orders.flush();
-        for (DongDat d : dongs) {
-            MenuItem mon = menu.findById(d.menuItemId())
-                    .orElseThrow(() -> new MonKhongTonTaiException(d.menuItemId()));
-            don.themMon(mon, d.quantity());
+        for (OrderedLine d : dongs) {
+            MenuItem item = menu.findById(d.menuItemId())
+                    .orElseThrow(() -> new ItemNotFoundException(d.menuItemId()));
+            order.addItem(item, d.quantity());
         }
         orders.flush();
-        return dto.toResponse(don);
+        return dto.toResponse(order);
     }
 
-    // Hủy đơn; đơn đã trả trước (PAID) thì hoàn tiền. Ba quyết định về transaction, xem bài @Transactional:
-    // 1) rollbackFor: ThanhToanException là checked exception, mặc định Spring KHÔNG rollback với loại này.
-    //    Thiếu nó, cổng lỗi trả 502 mà đơn vẫn bị hủy (đã commit).
-    // 2) Nhật ký "HUY" và "HOAN_TIEN" ghi bằng REQUIRED: cùng sống, cùng chết với việc hủy.
-    // 3) Nhật ký "HOAN_TIEN_LOI" ghi bằng REQUIRES_NEW để còn lại sau rollback. Method đó phải nằm ở
-    //    bean KHÁC (NhatKyService): gọi một method cùng class thì không qua proxy, @Transactional bị bỏ qua.
-    // Giới hạn: nếu hoàn tiền xong mà commit lỗi, tiền đã hoàn nhưng đơn chưa hủy. Transaction database
-    // không bao được một lời gọi ra hệ thống ngoài; chặng microservices sẽ bàn cách xử lý (outbox, saga).
-    @DoThoiGian
-    @Transactional(rollbackFor = ThanhToanException.class)
-    public OrderResponse huyDon(long orderId, String lyDo) throws ThanhToanException {
-        Order don = timDon(orderId);
-        boolean daTraTruoc = don.getStatus() == OrderStatus.PAID;
-        don.huy();
-        nhatKy.ghi(orderId, "HUY", lyDo);
-        if (daTraTruoc) {
+    // Cancel an order; a prepaid (PAID) order is refunded. Three transaction decisions, see the @Transactional lesson:
+    // 1) rollbackFor: PaymentException is a checked exception, and by default Spring does NOT roll back for this kind.
+    //    Without it, a gateway error returns 502 while the order is still cancelled (committed).
+    // 2) The "CANCEL" and "REFUND" log lines are written with REQUIRED: they live and die with the cancellation.
+    // 3) The "REFUND_FAILED" log line is written with REQUIRES_NEW so it remains after the rollback. That method must be in
+    //    ANOTHER bean (EventLogService): calling a method of the same class does not go through the proxy, so @Transactional is ignored.
+    // Limit: if the refund succeeds but the commit fails, the money is refunded but the order is not cancelled. A database transaction
+    // cannot wrap a call to an outside system; the microservices stage covers how to handle it (outbox, saga).
+    @Timed
+    @Transactional(rollbackFor = PaymentException.class)
+    public OrderResponse cancelOrder(long orderId, String reason) throws PaymentException {
+        Order order = findOrders(orderId);
+        boolean paidBefore = order.getStatus() == OrderStatus.PAID;
+        order.cancel();
+        eventLog.log(orderId, "CANCEL", reason);
+        if (paidBefore) {
             try {
-                thanhToan.hoanTien(orderId, don.getTotal());
-            } catch (ThanhToanException e) {
-                nhatKy.ghiDocLap(orderId, "HOAN_TIEN_LOI", e.getMessage());   // REQUIRES_NEW, ở bean khác
+                pay.refund(orderId, order.getTotal());
+            } catch (PaymentException e) {
+                eventLog.logIndependently(orderId, "REFUND_FAILED", e.getMessage());   // REQUIRES_NEW, in another bean
                 throw e;
             }
-            nhatKy.ghi(orderId, "HOAN_TIEN", don.getTotal() + " đồng");
+            eventLog.log(orderId, "REFUND", order.getTotal() + " dong");
         }
-        return dtoSauFlush(don);
+        return dtoAfterFlush(order);
     }
 
-    // Auditing điền updatedAt, updatedBy ngay trước câu UPDATE, tức là lúc flush (thường là lúc commit).
-    // Dựng DTO trước flush thì response mang giá trị cũ (người sửa trước), dù database đã lưu đúng.
-    // flush() ở đây: UPDATE chạy ngay, auditing đã điền xong rồi mới chuyển sang DTO.
-    private OrderResponse dtoSauFlush(Order don) {
+    // Auditing fills updatedAt and updatedBy right before the UPDATE statement, that is at flush time (usually at commit).
+    // Building the DTO before the flush makes the response carry the old values (the earlier editor) even though the database saved the right ones.
+    // flush() here: the UPDATE runs now, auditing has filled in the values, and only then do we convert to a DTO.
+    private OrderResponse dtoAfterFlush(Order order) {
         orders.flush();
-        return dto.toResponse(don);
+        return dto.toResponse(order);
     }
 
-    private Order timDon(long id) {
-        return orders.timDayDu(id).orElseThrow(() -> new KhongTimThayException("đơn", id));
+    private Order findOrders(long id) {
+        return orders.findFull(id).orElseThrow(() -> new NotFoundException("order", id));
     }
 }

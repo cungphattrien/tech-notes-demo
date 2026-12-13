@@ -10,8 +10,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Một dòng nhật ký của đơn (bảng order_events, migration V4).
-// Chỉ giữ orderId, không giữ quan hệ tới Order: ghi nhật ký không cần tải đơn.
+// One log row of an order (table order_events, migration V4).
+// Keeps only orderId, not a relationship to Order: writing the log does not need to load the order.
 @Entity
 @Table(name = "order_events")
 @Getter
@@ -24,7 +24,7 @@ public class OrderEvent {
 
     private long orderId;
 
-    private String type;                      // "HUY", "HOAN_TIEN", "HOAN_TIEN_LOI"
+    private String type;                      // "CANCEL", "REFUND", "REFUND_FAILED"
 
     private String note;
 

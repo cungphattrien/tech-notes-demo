@@ -12,7 +12,7 @@ import vn.moc.orderapi.MenuRepository;
 import vn.moc.orderapi.Order;
 import vn.moc.orderapi.OrderLine;
 
-// Chuyển entity Order sang OrderResponse. Tên món lấy bằng MỘT câu SQL cho cả trang, không phải mỗi dòng một câu.
+// Convert the Order entity to OrderResponse. Item names come from ONE SQL statement for the whole page, not one per line.
 @Component
 public class OrderMapper {
 
@@ -22,35 +22,35 @@ public class OrderMapper {
         this.menu = menu;
     }
 
-    public OrderResponse toResponse(Order don) {
-        return toResponse(don, tenMon(List.of(don)));
+    public OrderResponse toResponse(Order order) {
+        return toResponse(order, itemName(List.of(order)));
     }
 
-    public Page<OrderResponse> toResponses(Page<Order> trang) {
-        Map<Long, String> ten = tenMon(trang.getContent());
-        return trang.map(don -> toResponse(don, ten));
+    public Page<OrderResponse> toResponses(Page<Order> page) {
+        Map<Long, String> ten = itemName(page.getContent());
+        return page.map(order -> toResponse(order, ten));
     }
 
-    private OrderResponse toResponse(Order don, Map<Long, String> ten) {
-        List<OrderLineResponse> dongs = don.getLines().stream()
+    private OrderResponse toResponse(Order order, Map<Long, String> ten) {
+        List<OrderLineResponse> dongs = order.getLines().stream()
                 .map(d -> new OrderLineResponse(d.menuItemId(), ten.get(d.menuItemId()), d.quantity(),
                         d.unitPrice(), d.quantity() * d.unitPrice()))
                 .toList();
-        return new OrderResponse(don.getId(), don.getCustomerName(), don.getStatus(), don.getCreatedAt(),
-                dongs, don.getTotal());
+        return new OrderResponse(order.getId(), order.getCustomerName(), order.getStatus(), order.getCreatedAt(),
+                dongs, order.getTotal());
     }
 
-    // Gom mã món của mọi dòng trong các đơn, rồi tra tên bằng findAllById (một câu SELECT ... WHERE id IN (...)).
-    private Map<Long, String> tenMon(List<Order> dons) {
+    // Gather the item codes of all lines in the orders, then look up names with findAllById (one SELECT ... WHERE id IN (...)).
+    private Map<Long, String> itemName(List<Order> dons) {
         Set<Long> ids = new HashSet<>();
-        for (Order don : dons) {
-            for (OrderLine d : don.getLines()) {
+        for (Order order : dons) {
+            for (OrderLine d : order.getLines()) {
                 ids.add(d.menuItemId());
             }
         }
         Map<Long, String> ten = new HashMap<>();
-        for (MenuItem mon : menu.findAllById(ids)) {
-            ten.put(mon.getId(), mon.getName());
+        for (MenuItem item : menu.findAllById(ids)) {
+            ten.put(item.getId(), item.getName());
         }
         return ten;
     }

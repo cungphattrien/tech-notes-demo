@@ -2,8 +2,8 @@ package vn.moc.orderapi;
 
 import jakarta.persistence.Embeddable;
 
-// Một dòng món của đơn, ứng với một dòng của bảng order_lines.
-// unitPrice là giá lúc đặt: đổi giá món về sau không làm đổi đơn cũ.
+// One item line of an order, matching one row of the order_lines table.
+// unitPrice is the price at order time: a later price change does not change old orders.
 @Embeddable
 public record OrderLine(long menuItemId, int quantity, long unitPrice) {
 }

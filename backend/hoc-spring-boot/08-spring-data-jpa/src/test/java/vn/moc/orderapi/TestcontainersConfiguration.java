@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
-// Mỗi lần chạy test: bật một PostgreSQL 17 mới trong Docker, nạp đúng hai file trong db/ như compose.yaml,
-// và @ServiceConnection tự đưa url, username, password của container vào ứng dụng.
+// On every test run: start a fresh PostgreSQL 17 in Docker, load the two files in db/ as compose.yaml does,
+// and @ServiceConnection hands the container's url, username and password to the application.
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 

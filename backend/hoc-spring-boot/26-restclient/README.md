@@ -1,32 +1,32 @@
-# Tập 26: Gọi API ngoài bằng RestClient, timeout và retry
+# Episode 26: Calling an external API with RestClient, timeout and retry
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 25 (`../25-scheduled-async/`, Spring Boot 4.1.2, Spring Framework 7.0.10). Dữ liệu quán Mộc là minh họa. Dịch vụ giao hàng là chương trình giả lập (`gia-lap/GiaoHangGiaLap.java`), không phải dịch vụ thật nào.
+Continues the `order-api` of episode 25 (`../25-scheduled-async/`, Spring Boot 4.1.2, Spring Framework 7.0.10). The Mộc shop data is sample data. The delivery service is a fake program (`fake/FakeDelivery.java`), not any real service.
 
-## Thay đổi so với tập 25
+## Changes from episode 25
 
-- `pom.xml`: thêm `spring-boot-starter-restclient`.
-- `giaohang/`: `GiaoHangProperties` (`moc.giao-hang.url`, `connect-timeout`, `read-timeout`), `GiaoHangConfig` (RestClient dùng `JdkClientHttpRequestFactory` có timeout, `@EnableResilientMethods`), `DichVuGiaoHang` (`@Retryable` thử lại tối đa 2 lần, chờ 300 ms rồi 600 ms, header `Idempotency-Key`), `ChuyenGiao`, `GiaoHangLoiException`, `GiaoHangController` (`POST /orders/{id}/giao-hang`, ghi nhật ký `GIAO_HANG`).
-- `XuLyLoiToanCuc`: 502 cho dịch vụ giao hàng trả 5xx, 504 cho timeout hoặc mất kết nối.
-- `gia-lap/GiaoHangGiaLap.java`: dịch vụ giả lập cổng 9090, chạy được bằng một lệnh `java`, chỉnh độ chậm, số lần 503 đầu, bật tắt hỗ trợ `Idempotency-Key`.
-- Test: `DichVuGiaoHangTest` (5 test, `MockRestServiceServer`). Tổng 108 test.
+- `pom.xml`: added `spring-boot-starter-restclient`.
+- `delivery/`: `DeliveryProperties` (`moc.delivery.url`, `connect-timeout`, `read-timeout`), `DeliveryConfig` (a RestClient that uses `JdkClientHttpRequestFactory` with timeouts, `@EnableResilientMethods`), `DeliveryService` (`@Retryable` retries at most 2 times, waits 300 ms then 600 ms, the `Idempotency-Key` header), `Shipment`, `DeliveryException`, `DeliveryController` (`POST /orders/{id}/delivery`, writes the event `DELIVERY`).
+- `GlobalExceptionHandler`: 502 when the delivery service returns 5xx, 504 for a timeout or a lost connection.
+- `fake/FakeDelivery.java`: a fake service on port 9090, runnable with one `java` command, with adjustable slowness, a number of first 503 responses, and `Idempotency-Key` support that can be turned on and off.
+- Test: `DeliveryServiceTest` (5 tests, `MockRestServiceServer`). 108 tests in total.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 108 test
 mvn package
-# cửa sổ 1: dịch vụ giao hàng giả lập (chậm 3 giây, để thấy timeout 2 giây)
-java gia-lap/GiaoHangGiaLap.java --cham-ms=3000
-# cửa sổ 2: order-api
+# window 1: the fake delivery service (3 seconds slow, to see the 2 second timeout)
+java fake/FakeDelivery.java --slow-ms=3000
+# window 2: order-api
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
-# cửa sổ 3 (giao-hang.json là UTF-8; truyền tiếng Việt thẳng bằng -d trên Windows dễ bị lỗi bảng mã)
+# window 3 (delivery.json is UTF-8; passing Vietnamese text straight with -d on Windows easily breaks the encoding)
 TOKEN=$(curl -s -X POST localhost:8081/auth/login -H "Content-Type: application/json" \
-  -d '{"username":"thu-ngan","password":"moc-dev-123"}' | sed 's/.*"accessToken":"\([^"]*\)".*/\1/')
-curl -s -X POST localhost:8081/orders/3/giao-hang -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" -d @giao-hang.json
+  -d '{"username":"cashier","password":"moc-dev-123"}' | sed 's/.*"accessToken":"\([^"]*\)".*/\1/')
+curl -s -X POST localhost:8081/orders/3/delivery -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d @delivery.json
 ```
 
-Tùy chọn của dịch vụ giả lập: `--cham-ms=N`, `--loi-dau=N` (N yêu cầu đầu trả 503), `--ho-tro-khoa=false`.
+Options of the fake service: `--slow-ms=N`, `--fail-first=N` (the first N requests return 503), `--support-key=false`.

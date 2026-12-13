@@ -1,31 +1,31 @@
-# Tập 17: @Transactional trong Spring, propagation, rollback và lỗi self-invocation
+# Episode 17: @Transactional in Spring, propagation, rollback and the self-invocation trap
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 16 (`../16-persistence-context/`, Spring Boot 4.1.2, Spring Framework 7.0.10, Hibernate 7.4.13). Dữ liệu quán Mộc là minh họa; cổng thanh toán là giả lập, không gọi dịch vụ thật nào.
+Continues the `order-api` of episode 16 (`../16-persistence-context/`, Spring Boot 4.1.2, Spring Framework 7.0.10, Hibernate 7.4.13). The Mộc shop data is sample data; the payment gateway is simulated and calls no real service.
 
-## Thay đổi so với tập 16
+## Changes from episode 16
 
-- Migration `V4__nhat_ky_don.sql`: bảng `order_events` (nhật ký đơn, `note` tối đa 200 ký tự). Entity `OrderEvent`, `OrderEventRepository`.
-- `POST /orders/{orderId}/cancel` (thân `{"lyDo": "..."}`, xem `huy-don.json`) và `GET /orders/{orderId}/events`.
-- `Order.huy()`: đơn `DONE` hoặc `CANCELLED` thì báo `KhongTheHuyException` (409).
-- `CongThanhToan` (interface, `hoanTien` ném checked `ThanhToanException`), `CongThanhToanGiaLap` (bật lỗi bằng `moc.thanh-toan.gia-lap-loi=true`). `ThanhToanException` trả 502.
-- `NhatKyService`: `ghi` (REQUIRED) và `ghiDocLap` (REQUIRES_NEW).
-- `OrderService.huyDon`: `@Transactional(rollbackFor = ThanhToanException.class)`; nhật ký hoàn tiền lỗi ghi bằng `nhatKy.ghiDocLap` ở bean khác.
-- Test: `HuyDonTest` (5 test), `BayTransactionalTest` (3 test: self-invocation, UnexpectedRollbackException khi nuốt lỗi của method REQUIRED, và bản REQUIRES_NEW). `FlywayMigrationTest` thêm phiên bản 4.
+- Migration `V4__order_event_log.sql`: the `order_events` table (the order log, `note` at most 200 characters). Entity `OrderEvent`, `OrderEventRepository`.
+- `POST /orders/{orderId}/cancel` (body `{"reason": "..."}`, see `cancel-order.json`) and `GET /orders/{orderId}/events`.
+- `Order.cancel()`: an order that is `DONE` or `CANCELLED` throws `CannotCancelException` (409).
+- `PaymentGateway` (interface, `refund` throws the checked `PaymentException`), `FakePaymentGateway` (turn the error on with `moc.payment.simulate-error=true`). `PaymentException` returns 502.
+- `EventLogService`: `log` (REQUIRED) and `logIndependently` (REQUIRES_NEW).
+- `OrderService.cancelOrder`: `@Transactional(rollbackFor = PaymentException.class)`; the failed refund event is written with `eventLog.logIndependently` in another bean.
+- Test: `CancelOrderTest` (5 tests), `TransactionalPitfallsTest` (3 tests: self-invocation, UnexpectedRollbackException when an error of a REQUIRED method is swallowed, and the REQUIRES_NEW version). `FlywayMigrationTest` adds version 4.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 47 test
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev \
-  --moc.thanh-toan.gia-lap-loi=true \
+  --moc.payment.simulate-error=true \
   --logging.level.org.springframework.orm.jpa.JpaTransactionManager=DEBUG
-curl -X POST localhost:8081/orders/2/cancel -H "Content-Type: application/json" --data-binary @huy-don.json
+curl -X POST localhost:8081/orders/2/cancel -H "Content-Type: application/json" --data-binary @cancel-order.json
 curl localhost:8081/orders/2
 curl localhost:8081/orders/2/events
 ```
 
-Bật log DEBUG của `JpaTransactionManager` để thấy transaction nào được mở, tham gia, tạm dừng (`Suspending`), commit hay rollback.
+Turn on the DEBUG log of `JpaTransactionManager` to see which transaction is opened, joined, suspended (`Suspending`), committed or rolled back.

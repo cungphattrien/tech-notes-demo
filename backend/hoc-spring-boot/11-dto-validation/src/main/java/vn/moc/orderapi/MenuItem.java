@@ -6,8 +6,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-// Một món trong thực đơn, ứng với một dòng của bảng menu_items.
-// price tính bằng đồng (số nguyên), đúng như backend/DOMAIN.md.
+// One item on the menu, matching one row of the menu_items table.
+// price is in dong (an integer), exactly as in backend/DOMAIN.md.
 @Entity
 @Table(name = "menu_items")
 public class MenuItem {
@@ -20,10 +20,10 @@ public class MenuItem {
 
     private long price;
 
-    private String description;             // cột thêm bởi migration V2, có thể null
+    private String description;             // column added by migration V2, may be null
 
     protected MenuItem() {
-        // Hibernate cần constructor không tham số để tạo đối tượng từ một dòng dữ liệu
+        // Hibernate needs a no-argument constructor to build an object from a row
     }
 
     public MenuItem(String name, long price, String description) {
@@ -48,7 +48,7 @@ public class MenuItem {
         return description;
     }
 
-    public void doiTenVaGia(String name, long price) {
+    public void changeNameAndPrice(String name, long price) {
         this.name = name;
         this.price = price;
     }

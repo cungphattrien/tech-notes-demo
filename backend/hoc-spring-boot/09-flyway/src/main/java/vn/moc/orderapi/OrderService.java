@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService {
 
-    // Một dòng trong yêu cầu đặt món: món nào, bao nhiêu ly.
-    public record DongDat(long menuItemId, int quantity) {
+    // One line of the order request: which item, how many cups.
+    public record OrderedLine(long menuItemId, int quantity) {
     }
 
     private final OrderRepository orders;
@@ -29,15 +29,15 @@ public class OrderService {
         return orders.findByCustomerNameOrderById(customerName);
     }
 
-    // Lấy giá hiện tại của từng món làm unitPrice, rồi lưu đơn cùng các dòng trong một transaction.
+    // Take the current price of each item as unitPrice, then save the order with its lines in one transaction.
     @Transactional
-    public Order datMon(String customerName, List<DongDat> dongs) {
-        Order don = new Order(customerName, LocalDateTime.now());
-        for (DongDat d : dongs) {
-            MenuItem mon = menu.findById(d.menuItemId())
-                    .orElseThrow(() -> new IllegalArgumentException("Không có món mã " + d.menuItemId()));
-            don.themDong(new OrderLine(mon.getId(), d.quantity(), mon.getPrice()));
+    public Order placeOrder(String customerName, List<OrderedLine> dongs) {
+        Order order = new Order(customerName, LocalDateTime.now());
+        for (OrderedLine d : dongs) {
+            MenuItem item = menu.findById(d.menuItemId())
+                    .orElseThrow(() -> new IllegalArgumentException("No item with code " + d.menuItemId()));
+            order.addLine(new OrderLine(item.getId(), d.quantity(), item.getPrice()));
         }
-        return orders.save(don);
+        return orders.save(order);
     }
 }

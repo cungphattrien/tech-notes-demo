@@ -9,16 +9,16 @@ import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
-    // Pageable mang số trang, cỡ trang và cách sắp xếp; Spring Data thêm ORDER BY, OFFSET, LIMIT
-    // và chạy thêm một câu COUNT để biết tổng số đơn.
+    // Pageable carries the page number, page size and sort order; Spring Data adds ORDER BY, OFFSET, LIMIT
+    // and runs one more COUNT query to know the total number of orders.
     Page<Order> findByCustomerName(String customerName, Pageable pageable);
 
-    // Một đơn cùng mọi dòng món và món của từng dòng, trong MỘT câu SQL (join fetch).
-    // Dùng khi biết chắc sẽ đọc hết các dòng: xem đơn, sửa hay xóa một dòng.
+    // An order with all its lines and the item of each line, in ONE SQL statement (join fetch).
+    // Use when you are sure to read all the lines: view an order, change or delete a line.
     @Query("""
             select o from Order o
             left join fetch o.lines l
             left join fetch l.menuItem
             where o.id = :id""")
-    Optional<Order> timDayDu(@Param("id") long id);
+    Optional<Order> findFull(@Param("id") long id);
 }

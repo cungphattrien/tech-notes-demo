@@ -1,13 +1,13 @@
-# Profile "dev": bật khi chạy với --spring.profiles.active=dev
+# Profile "dev": active when running with --spring.profiles.active=dev
 server:
   port: 8081
 
 moc:
-  giam-gia:
-    phan-tram: 15   # khuyến mãi thử trên máy dev
+  discount:
+    percent: 15   # trial promotion on the dev machine
 
 logging:
   level:
-    vn.moc.orderapi: DEBUG   # code của mình: ghi chi tiết
+    vn.moc.orderapi: DEBUG   # our own code: detailed logging
   file:
-    name: logs/order-api.log # ngoài console, ghi thêm ra file
+    name: logs/order-api.log # besides the console, also write to a file

@@ -1,25 +1,25 @@
-# Tập 11: DTO, validation và OpenAPI trong Spring Boot
+# Episode 11: DTOs, validation and OpenAPI in Spring Boot
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 10 (`../10-phan-trang/`, Spring Boot 4.1.2, Java 25). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 10 (`../10-pagination/`, Spring Boot 4.1.2, Java 25). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 10
+## Changes from episode 10
 
-- `pom.xml`: thêm `spring-boot-starter-validation` (Hibernate Validator 9.1.5) và `springdoc-openapi-starter-webmvc-ui` 3.2.1.
-- Package `dto`: `MonRequest`, `DatMonRequest`, `DongDatRequest` (có ràng buộc `@NotBlank`, `@Positive`...), `MenuItemResponse`, `OrderResponse`, `OrderLineResponse`, `OrderMapper`.
-- Controller nhận `@Valid @RequestBody` và trả DTO thay vì entity; dòng món có thêm `name` và `lineTotal`.
-- `OrderMapper` lấy tên món cho cả trang bằng một câu `findAllById`.
-- `application-dev.yml`: `spring.web.error.include-binding-errors: always` (tên mới trong Spring Boot 4).
-- `application-prod.yml`: tắt `/v3/api-docs` và Swagger UI.
+- `pom.xml`: added `spring-boot-starter-validation` (Hibernate Validator 9.1.5) and `springdoc-openapi-starter-webmvc-ui` 3.2.1.
+- Package `dto`: `ItemRequest`, `PlaceOrderRequest`, `OrderLineRequest` (with `@NotBlank`, `@Positive`... constraints), `MenuItemResponse`, `OrderResponse`, `OrderLineResponse`, `OrderMapper`.
+- The controller takes `@Valid @RequestBody` and returns DTOs instead of entities; an item line gains `name` and `lineTotal`.
+- `OrderMapper` looks up item names for the whole page with one `findAllById` statement.
+- `application-dev.yml`: `spring.web.error.include-binding-errors: always` (the new name in Spring Boot 4).
+- `application-prod.yml`: turns off `/v3/api-docs` and Swagger UI.
 - Test: `ValidationTest`.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
 mvn test        # 17 test
 mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
-# Swagger UI: http://localhost:8081/swagger-ui.html ; tài liệu JSON: http://localhost:8081/v3/api-docs
+# Swagger UI: http://localhost:8081/swagger-ui.html ; JSON document: http://localhost:8081/v3/api-docs
 ```

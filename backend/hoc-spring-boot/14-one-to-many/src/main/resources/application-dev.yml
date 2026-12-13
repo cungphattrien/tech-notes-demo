@@ -1,0 +1,23 @@
+# Profile "dev": active when running with --spring.profiles.active=dev
+server:
+  port: 8081
+
+spring:
+  web:
+    error:
+      # Dev machine: also return the list of fields that failed validation. (Spring Boot 3 used the name server.error.include-binding-errors)
+      include-binding-errors: always
+  flyway:
+    # Dev machine: besides the real migrations, also load sample data (never run on prod)
+    locations: classpath:db/migration,classpath:db/sample-data
+
+moc:
+  discount:
+    percent: 15   # trial promotion on the dev machine
+
+logging:
+  level:
+    vn.moc.orderapi: DEBUG   # our own code: detailed logging
+    org.hibernate.SQL: DEBUG # print every SQL statement Hibernate sends
+  file:
+    name: logs/order-api.log # besides the console, also write to a file

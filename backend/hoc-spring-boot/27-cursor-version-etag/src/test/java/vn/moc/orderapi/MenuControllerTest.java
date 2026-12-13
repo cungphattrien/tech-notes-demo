@@ -8,14 +8,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-// Gửi request giả qua đúng DispatcherServlet thật (không mở cổng mạng) và kiểm kết quả.
-class MenuControllerTest extends KiemThuTichHop {
+// Send a fake request through the real DispatcherServlet (no network port is opened) and check the result.
+class MenuControllerTest extends IntegrationTestBase {
 
     @Autowired
     MockMvc mockMvc;
 
     @Test
-    void layMotMonTheoMa() throws Exception {
+    void getOneItemByCode() throws Exception {
         mockMvc.perform(get("/menu/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Trà đào"))
@@ -23,17 +23,17 @@ class MenuControllerTest extends KiemThuTichHop {
     }
 
     @Test
-    void maMonKhongCoThi404() throws Exception {
+    void unknownItemCodeGives404() throws Exception {
         mockMvc.perform(get("/menu/99")).andExpect(status().isNotFound());
     }
 
     @Test
-    void maMonKhongPhaiSoThi400() throws Exception {
+    void nonNumericItemCodeGives400() throws Exception {
         mockMvc.perform(get("/menu/abc")).andExpect(status().isBadRequest());
     }
 
     @Test
-    void doiXmlThi406() throws Exception {
+    void xmlRequestGives406() throws Exception {
         mockMvc.perform(get("/menu/3").header("Accept", "application/xml"))
                 .andExpect(status().isNotAcceptable());
     }

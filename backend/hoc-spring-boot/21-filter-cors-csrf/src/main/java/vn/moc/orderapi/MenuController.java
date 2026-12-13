@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.moc.orderapi.dto.DtoMapper;
 import vn.moc.orderapi.dto.MenuItemResponse;
-import vn.moc.orderapi.dto.MonRequest;
-import vn.moc.orderapi.loi.KhongTimThayException;
+import vn.moc.orderapi.dto.ItemRequest;
+import vn.moc.orderapi.errors.NotFoundException;
 
 @RestController
 public class MenuController {
@@ -38,23 +38,23 @@ public class MenuController {
         return service.find(id)
                 .map(dto::toResponse)
                 .map(ResponseEntity::ok)
-                .orElseThrow(() -> new KhongTimThayException("món", id));
+                .orElseThrow(() -> new NotFoundException("item", id));
     }
 
-    // @Valid: kiểm các ràng buộc trong MonRequest trước khi vào method; sai thì trả 400, không chạm database.
-    @ApiResponse(responseCode = "201", description = "Đã thêm món")
+    // @Valid: check the constraints in ItemRequest before entering the method; if wrong return 400 without touching the database.
+    @ApiResponse(responseCode = "201", description = "Item added")
     @PostMapping("/menu")
-    public ResponseEntity<MenuItemResponse> create(@Valid @RequestBody MonRequest mon) {
-        MenuItem moi = service.create(mon.name(), mon.price(), mon.description());
-        return ResponseEntity.created(URI.create("/menu/" + moi.getId())).body(dto.toResponse(moi));
+    public ResponseEntity<MenuItemResponse> create(@Valid @RequestBody ItemRequest item) {
+        MenuItem created = service.create(item.name(), item.price(), item.description());
+        return ResponseEntity.created(URI.create("/menu/" + created.getId())).body(dto.toResponse(created));
     }
 
     @PutMapping("/menu/{id}")
-    public ResponseEntity<MenuItemResponse> update(@PathVariable long id, @Valid @RequestBody MonRequest mon) {
-        return service.update(id, mon.name(), mon.price())
+    public ResponseEntity<MenuItemResponse> update(@PathVariable long id, @Valid @RequestBody ItemRequest item) {
+        return service.update(id, item.name(), item.price())
                 .map(dto::toResponse)
                 .map(ResponseEntity::ok)
-                .orElseThrow(() -> new KhongTimThayException("món", id));
+                .orElseThrow(() -> new NotFoundException("item", id));
     }
 
     @DeleteMapping("/menu/{id}")
@@ -62,6 +62,6 @@ public class MenuController {
         if (service.delete(id)) {
             return ResponseEntity.noContent().build();
         }
-        throw new KhongTimThayException("món", id);
+        throw new NotFoundException("item", id);
     }
 }

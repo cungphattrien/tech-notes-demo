@@ -9,18 +9,18 @@ import vn.moc.orderapi.MenuItem;
 import vn.moc.orderapi.Order;
 import vn.moc.orderapi.OrderLine;
 
-// MapStruct đọc interface này lúc biên dịch và sinh class DtoMapperImpl (một bean Spring).
-// Trường được ghép theo TÊN, không theo vị trí. ERROR: trường nào của DTO chưa được gán là lỗi biên dịch.
+// MapStruct reads this interface at compile time and generates the class DtoMapperImpl (a Spring bean).
+// Fields are matched by NAME, not by position. ERROR: any DTO field left unassigned is a compile error.
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface DtoMapper {
 
-    MenuItemResponse toResponse(MenuItem mon);
+    MenuItemResponse toResponse(MenuItem item);
 
-    // id, customerName, status, createdAt, total lấy theo tên getter; lines dùng toLine bên dưới.
-    OrderResponse toResponse(Order don, @Context Map<Long, String> tenMon);
+    // id, customerName, status, createdAt, total are taken by getter name; lines uses toLine below.
+    OrderResponse toResponse(Order order, @Context Map<Long, String> itemName);
 
-    // name và lineTotal không có sẵn trong OrderLine nên phải nói rõ lấy từ đâu.
-    @Mapping(target = "name", expression = "java(tenMon.get(dong.menuItemId()))")
-    @Mapping(target = "lineTotal", expression = "java(dong.quantity() * dong.unitPrice())")
-    OrderLineResponse toLine(OrderLine dong, @Context Map<Long, String> tenMon);
+    // name and lineTotal are not in OrderLine, so we must say where they come from.
+    @Mapping(target = "name", expression = "java(itemName.get(line.menuItemId()))")
+    @Mapping(target = "lineTotal", expression = "java(line.quantity() * line.unitPrice())")
+    OrderLineResponse toLine(OrderLine line, @Context Map<Long, String> itemName);
 }

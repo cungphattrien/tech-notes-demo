@@ -1,0 +1,15 @@
+# Profile "prod": active when running with --spring.profiles.active=prod
+server:
+  port: 80
+
+logging:
+  level:
+    root: WARN               # libraries: warnings and errors only
+    vn.moc.orderapi: INFO    # our own code: still keep the log line of every request
+
+# Do not publish the API documents and Swagger UI on a real server
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

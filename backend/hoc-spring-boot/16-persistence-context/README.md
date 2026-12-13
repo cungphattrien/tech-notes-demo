@@ -1,18 +1,18 @@
-# Tập 16: Hibernate bên trong, persistence context, dirty checking và flush
+# Episode 16: Hibernate from the inside, persistence context, dirty checking and flush
 
-Series: Học Spring Boot: xây API đặt hàng từ con số 0. Bài viết: xem trên blog Tech Notes, mục series `hoc-spring-boot`.
+Series: Learn Spring Boot: build an order API from scratch. Posts: see the Tech Notes blog, series `hoc-spring-boot`.
 
-Tiếp tục `order-api` của tập 15 (`../15-n-cong-1/`, Spring Boot 4.1.2, Hibernate 7.4.13). Dữ liệu quán Mộc là minh họa.
+Continues the `order-api` of episode 15 (`../15-n-plus-1/`, Spring Boot 4.1.2, Hibernate 7.4.13). The Mộc shop data is sample data.
 
-## Thay đổi so với tập 15
+## Changes from episode 15
 
-- `PUT /orders/{orderId}/lines`: thay toàn bộ dòng món (`OrderController.ThayDongRequest`, `OrderService.thayDongMon`, `Order.xoaHetDong`).
-- `thayDongMon` gọi `orders.flush()` hai lần có chủ ý: sau khi bỏ dòng cũ (để DELETE chạy trước INSERT, tránh vấp `uq_order_lines_order_menu`), và sau khi thêm dòng mới (để dòng mới có id trước khi dựng DTO).
-- Test: `PersistenceContextTest` (6 test: cache cấp 1, dirty checking, gán lại cùng giá trị, auto flush trước JPQL, transaction readOnly), `ThayDongMonTest` (2 test, có ca rollback).
+- `PUT /orders/{orderId}/lines`: replaces all item lines (`OrderController.ReplaceLinesRequest`, `OrderService.replaceLines`, `Order.deleteAllLines`).
+- `replaceLines` calls `orders.flush()` twice on purpose: after removing the old lines (so DELETE runs before INSERT, avoiding `uq_order_lines_order_menu`), and after adding the new lines (so the new lines have ids before the DTO is built).
+- Test: `PersistenceContextTest` (6 tests: first-level cache, dirty checking, assigning the same value, auto flush before JPQL, a readOnly transaction), `ReplaceLinesTest` (2 tests, with a rollback case).
 
-Không có migration mới.
+There is no new migration.
 
-## Chạy
+## Run
 
 ```bash
 docker compose up -d
@@ -21,4 +21,4 @@ mvn package
 java -Dstdout.encoding=UTF-8 -jar target/order-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
-Profile `dev` ghi mọi câu SQL vào `logs/order-api.log`. `PersistenceContextTest` in các mốc `===== ...` ra console cùng với log SQL, để thấy câu nào chạy lúc nào.
+The `dev` profile writes every SQL statement to `logs/order-api.log`. `PersistenceContextTest` prints the markers `===== ...` to the console together with the SQL log, to show which statement runs when.

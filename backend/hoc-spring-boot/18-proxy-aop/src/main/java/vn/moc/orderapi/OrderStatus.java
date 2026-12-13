@@ -1,6 +1,6 @@
 package vn.moc.orderapi;
 
-// Trạng thái đơn, lưu trong cột orders.status dưới dạng chữ ('NEW', 'PAID', ...).
+// Order status, stored in the orders.status column as text ('NEW', 'PAID', ...).
 public enum OrderStatus {
     NEW, PAID, DONE, CANCELLED
 }

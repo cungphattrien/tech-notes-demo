@@ -22,16 +22,16 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import vn.moc.orderapi.dto.DatMonRequest;
-import vn.moc.orderapi.dto.DongDatRequest;
+import vn.moc.orderapi.dto.PlaceOrderRequest;
+import vn.moc.orderapi.dto.OrderLineRequest;
 import vn.moc.orderapi.dto.OrderResponse;
 
 @RestController
 public class OrderController {
 
-    // Thân request khi đổi số lượng một dòng.
-    public record DoiSoLuongRequest(
-            @Positive(message = "Số lượng phải lớn hơn 0") @Max(value = 50, message = "Mỗi dòng tối đa 50 phần") int quantity) {
+    // Request body when changing the quantity of one line.
+    public record ChangeQuantityRequest(
+            @Positive(message = "Quantity must be greater than 0") @Max(value = 50, message = "At most 50 per line") int quantity) {
     }
 
     private final OrderService service;
@@ -42,48 +42,48 @@ public class OrderController {
 
     @GetMapping("/orders/{id}")
     public OrderResponse get(@PathVariable long id) {
-        return service.xemDon(id);
+        return service.viewOrder(id);
     }
 
-    // GET /orders?khach=Lan&page=0&size=20&sort=createdAt,desc ; mọi tham số đều không bắt buộc.
+    // GET /orders?customer=Lan&page=0&size=20&sort=createdAt,desc ; every parameter is optional.
     @GetMapping("/orders")
-    public Page<OrderResponse> list(@RequestParam(required = false) String khach,
+    public Page<OrderResponse> list(@RequestParam(required = false) String customer,
                                     @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.timDon(khach, pageable);
+        return service.findOrders(customer, pageable);
     }
 
-    @ApiResponse(responseCode = "201", description = "Đã tạo đơn; header Location trỏ tới đơn mới")
+    @ApiResponse(responseCode = "201", description = "Order created; the Location header points to the new order")
     @PostMapping("/orders")
-    public ResponseEntity<OrderResponse> create(@Valid @RequestBody DatMonRequest don) {
-        List<OrderService.DongDat> dongs = don.lines().stream()
-                .map(d -> new OrderService.DongDat(d.menuItemId(), d.quantity()))
+    public ResponseEntity<OrderResponse> create(@Valid @RequestBody PlaceOrderRequest order) {
+        List<OrderService.OrderedLine> dongs = order.lines().stream()
+                .map(d -> new OrderService.OrderedLine(d.menuItemId(), d.quantity()))
                 .toList();
-        OrderResponse moi = service.datMon(don.customerName(), dongs);
-        return ResponseEntity.created(URI.create("/orders/" + moi.id())).body(moi);
+        OrderResponse created = service.placeOrder(order.customerName(), dongs);
+        return ResponseEntity.created(URI.create("/orders/" + created.id())).body(created);
     }
 
     @PatchMapping("/orders/{orderId}/lines/{lineId}")
-    public OrderResponse doiSoLuong(@PathVariable long orderId, @PathVariable long lineId,
-                                    @Valid @RequestBody DoiSoLuongRequest body) {
-        return service.doiSoLuong(orderId, lineId, body.quantity());
+    public OrderResponse changeQuantity(@PathVariable long orderId, @PathVariable long lineId,
+                                    @Valid @RequestBody ChangeQuantityRequest body) {
+        return service.changeQuantity(orderId, lineId, body.quantity());
     }
 
-    // Thân request khi thay toàn bộ dòng món của một đơn.
-    public record ThayDongRequest(
-            @NotNull(message = "Thiếu danh sách món") @Size(min = 1, max = 20, message = "Một đơn có từ 1 đến 20 dòng món")
-            List<@Valid DongDatRequest> lines) {
+    // Request body when replacing all the lines of an order.
+    public record ReplaceLinesRequest(
+            @NotNull(message = "The item list is missing") @Size(min = 1, max = 20, message = "An order has from 1 to 20 item lines")
+            List<@Valid OrderLineRequest> lines) {
     }
 
     @PutMapping("/orders/{orderId}/lines")
-    public OrderResponse thayDongMon(@PathVariable long orderId, @Valid @RequestBody ThayDongRequest body) {
-        List<OrderService.DongDat> dongs = body.lines().stream()
-                .map(d -> new OrderService.DongDat(d.menuItemId(), d.quantity()))
+    public OrderResponse replaceLines(@PathVariable long orderId, @Valid @RequestBody ReplaceLinesRequest body) {
+        List<OrderService.OrderedLine> dongs = body.lines().stream()
+                .map(d -> new OrderService.OrderedLine(d.menuItemId(), d.quantity()))
                 .toList();
-        return service.thayDongMon(orderId, dongs);
+        return service.replaceLines(orderId, dongs);
     }
 
     @DeleteMapping("/orders/{orderId}/lines/{lineId}")
-    public OrderResponse xoaDong(@PathVariable long orderId, @PathVariable long lineId) {
-        return service.xoaDong(orderId, lineId);
+    public OrderResponse deleteLine(@PathVariable long orderId, @PathVariable long lineId) {
+        return service.deleteLine(orderId, lineId);
     }
 }
