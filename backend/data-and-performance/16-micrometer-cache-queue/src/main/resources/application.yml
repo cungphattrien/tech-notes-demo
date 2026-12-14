@@ -1,0 +1,25 @@
+spring:
+  main:
+    banner-mode: off
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6382}
+  cache:
+    type: redis
+    cache-names: menu-by-item,menu-by-item-customer   # the caches must exist at startup; Spring Boot binds the metrics only to caches it knows then
+    redis:
+      time-to-live: 60s
+      enable-statistics: true     # without this the Redis cache counts nothing, so cache.gets has no data
+server:
+  port: 8080
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+logging:
+  level:
+    root: WARN
+  pattern:
+    console: "%msg%n"

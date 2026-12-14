@@ -1,0 +1,30 @@
+# Redis and a container that runs the Java scenario with Maven. Only Docker is needed.
+services:
+  redis:
+    image: redis:8
+    container_name: moc-metrics-redis
+    ports:
+      - "6382:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  scenario:
+    image: maven:3.9-eclipse-temurin-25
+    profiles: ["scenario"]            # only runs when you call `docker compose run --rm scenario`
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"              # inside the Compose network Redis listens on 6379 (6382 is only the port mapped to your machine)
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run"]
+
+volumes:
+  m2:
