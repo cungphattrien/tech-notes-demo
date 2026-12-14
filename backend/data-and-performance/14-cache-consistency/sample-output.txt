@@ -1,0 +1,19 @@
+=== 1. One unlucky order of events (update the database, then delete the cache key) ===
+reader  : cache miss, read from the database 1000@1, now it pauses (a GC pause, a slow network)
+writer  : updated the database to 1200 and deleted the cache key
+reader  : wakes up and writes 1000@1 into the cache
+database: 1200@2
+cache   : 1000@1   <- stale
+TTL of the key: 300 seconds, so the old price is served that long
+
+=== 2. The same race left to chance: 2000 rounds per strategy, the writer starts 0 to 3 ms after the reader ===
+strategy               stale keys   rounds
+UPDATE_THEN_DELETE     1            2000
+DELETE_THEN_UPDATE     968          2000
+DOUBLE_DELETE          0            2000
+VERSIONED_WRITE        0            2000
+
+=== 3. A hot key: 16 threads read the price of one item, 50,000 reads each ===
+Redis only          :  26975 ms,     29657 reads/s, Redis commands: 800014
+local copy + Redis  :     18 ms,  44444444 reads/s, Redis commands: 17 (local copy lives 1 second)
+after the price changed to 36000 and the Redis key was deleted, the local copy showed the new price after 979 ms (limit: its 1 second life)

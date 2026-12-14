@@ -1,0 +1,46 @@
+# PostgreSQL, Redis and a container that runs the Java scenario with Maven. Only Docker is needed.
+services:
+  db:
+    image: postgres:17
+    container_name: moc-consistency-db
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: moc-dev   # for the dev machine only
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U moc -d moc"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  redis:
+    image: redis:8
+    container_name: moc-consistency-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  scenario:
+    image: maven:3.9-eclipse-temurin-25
+    profiles: ["scenario"]
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/moc
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run", "-Dspring-boot.run.profiles=scenario"]
+
+volumes:
+  m2:

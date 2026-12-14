@@ -1,0 +1,17 @@
+spring:
+  main:
+    web-application-type: none   # only runs the scenario, no HTTP port is opened
+    banner-mode: off
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5446/moc}
+    username: moc
+    password: moc-dev
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6382}
+logging:
+  level:
+    root: WARN
+  pattern:
+    console: "%msg%n"
