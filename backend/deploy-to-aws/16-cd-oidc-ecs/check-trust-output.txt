@@ -1,0 +1,16 @@
+pattern in the trust policy: repo:moc-shop/order-api:ref:refs/heads/main
+
+--- with the exact pattern above ---
+ALLOWED  repo:moc-shop/order-api:ref:refs/heads/main             (push to main of this repo)
+denied   repo:moc-shop/order-api:ref:refs/heads/feat/new-menu    (push to another branch)
+denied   repo:moc-shop/order-api:pull_request                    (pull request in this repo)
+denied   repo:moc-shop/other-repo:ref:refs/heads/main            (another repo of the same organisation)
+denied   repo:moc-shop-evil/order-api:ref:refs/heads/main        (a repo with a similar owner name)
+denied   repo:moc-shop/order-api:environment:production          (job that declares environment: production)
+denied   repo:moc-shop@123456/order-api@456789:ref:refs/heads/main (repo created after 2026-07-15 (immutable id))
+
+--- a pattern that is too wide: repo:moc-shop/order-api:* (StringLike) ---
+ALLOWED  repo:moc-shop/order-api:ref:refs/heads/main             (push to main)
+ALLOWED  repo:moc-shop/order-api:ref:refs/heads/feat/new-menu    (push to another branch)
+ALLOWED  repo:moc-shop/order-api:pull_request                    (pull request in this repo)
+denied   repo:moc-shop/other-repo:ref:refs/heads/main            (another repo of the same organisation)

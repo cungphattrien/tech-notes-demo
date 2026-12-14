@@ -1,0 +1,5 @@
+bad-example/deploy-wrong.yml:25:32: property "rendr" is not defined in object type {ecr: {conclusion: string; outcome: string; outputs: {string => string}}; render: {conclusion: string; outcome: string; outputs: {string => string}}} [expression]
+   |
+25 |           task-definition: ${{ steps.rendr.outputs.task-definition }}
+   |                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+

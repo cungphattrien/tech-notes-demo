@@ -1,0 +1,12 @@
+=== 1. The state before the deploy: revision 1 of the task definition, a service with 2 tasks ===
+service runs revision: order-api:1  (image order-api:sha-abc1234)
+
+=== 2. The deploy: register revision 2 with the new image, point the service at it ===
+service runs revision: order-api:2  (image order-api:sha-def5678)
+
+=== 3. The rollback: point the service back at revision 1 ===
+service runs revision: order-api:1  (image order-api:sha-abc1234)
+
+=== 4. What is left in the registry afterwards ===
+revision 1: image order-api:sha-abc1234, status ACTIVE
+revision 2: image order-api:sha-def5678, status ACTIVE

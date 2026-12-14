@@ -1,0 +1,38 @@
+# Three small tools, all in containers:
+# - actionlint (profile "lint"): checks the workflow files without running them.
+# - moto + aws-cli (profile "setup"): SIMULATE the ECS API to show a deploy and a rollback as API calls. Moto starts no containers.
+# GitHub Actions itself cannot run here: nothing in this folder talks to GitHub or to a real AWS account.
+services:
+  actionlint:
+    image: rhysd/actionlint:latest
+    profiles: ["lint"]
+    working_dir: /repo
+    volumes:
+      - .:/repo:ro
+    entrypoint: ["actionlint"]
+
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto-deploy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  setup:
+    image: amazon/aws-cli:latest
+    profiles: ["setup"]
+    entrypoint: ["/bin/sh", "/work/deploy-rollback.sh"]
+    volumes:
+      - ./deploy-rollback.sh:/work/deploy-rollback.sh:ro
+      - ./task-definition.json:/work/task-definition.json:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy

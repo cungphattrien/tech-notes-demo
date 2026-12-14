@@ -1,0 +1,8 @@
+image before: 123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/order-api:sha-abc1234
+image after : 123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/order-api:sha-def5678
+
+diff of the two files (both re-printed by jq so only real changes show):
+18c18
+<       "image": "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/order-api:sha-abc1234",
+---
+>       "image": "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/order-api:sha-def5678",

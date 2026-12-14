@@ -1,0 +1,61 @@
+name: deploy-order-api
+on:
+  push:
+    branches: [main]   # a merge into main is the only thing that deploys; the pull request is protected by the CI checks
+
+permissions:
+  id-token: write   # lets GitHub issue an OIDC token to AWS, so no access key is stored in a secret
+  contents: read
+
+concurrency:
+  group: deploy-order-api
+  cancel-in-progress: false   # a deploy that is running is never cancelled by a newer push; the newer one waits
+
+env:
+  AWS_REGION: ap-southeast-1
+  ECR_REPOSITORY: order-api
+  ECS_CLUSTER: order-cluster
+  ECS_SERVICE: order-api
+  CONTAINER_NAME: order-api
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2.2.1
+
+      - id: image
+        name: Build and push the image, tagged with the commit
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: sha-${{ github.sha }}
+        run: |
+          docker build -t "$REGISTRY/$ECR_REPOSITORY:$TAG" .
+          docker push "$REGISTRY/$ECR_REPOSITORY:$TAG"
+          echo "uri=$REGISTRY/$ECR_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
+
+      - id: render
+        name: Put the new image into the task definition
+        uses: aws-actions/amazon-ecs-render-task-definition@v1.9.1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.image.outputs.uri }}
+
+      - name: Register the task definition and update the service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2.6.4
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
+          wait-for-minutes: 10

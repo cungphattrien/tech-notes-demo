@@ -1,0 +1,28 @@
+name: deploy-order-api-wrong
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2.2.1
+      - id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1.9.1
+        with:
+          task-definition: task-definition.json
+          container-name: order-api
+          image: ${{ steps.ecr.outputs.registry }}/order-api:latest
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2.6.4
+        with:
+          task-definition: ${{ steps.rendr.outputs.task-definition }}
+          service: order-api
+          cluster: order-cluster
+          wait-for-service-stability: true

@@ -1,0 +1,30 @@
+{
+  "family": "order-api",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/order-api-task-execution",
+  "taskRoleArn": "arn:aws:iam::123456789012:role/order-api-task",
+  "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
+  "containerDefinitions": [
+    {
+      "name": "order-api",
+      "image": "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/order-api:sha-abc1234",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
+      "environment": [{ "name": "MOC_SHOP_NAME", "value": "Moc" }],
+      "secrets": [
+        { "name": "DB_PASSWORD", "valueFrom": "arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:order-api/db-AbCdEf:password::" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"],
+        "interval": 10, "timeout": 5, "retries": 3, "startPeriod": 60
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": { "awslogs-group": "/ecs/order-api", "awslogs-region": "ap-southeast-1", "awslogs-stream-prefix": "ecs" }
+      }
+    }
+  ]
+}
