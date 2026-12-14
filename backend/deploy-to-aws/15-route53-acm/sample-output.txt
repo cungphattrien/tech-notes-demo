@@ -1,0 +1,34 @@
+=== 1. Make a throw-away CA and a certificate for api.moc-shop.example ===
+  subject=CN = api.moc-shop.example
+  issuer=CN = Moc Lab Root CA
+  X509v3 Subject Alternative Name: 
+      DNS:api.moc-shop.example
+  notBefore=Dec 14 01:44:43 2026 GMT
+  notAfter=Jan 13 01:44:43 2027 GMT
+
+=== 2. Start order-api and the proxy that terminates TLS ===
+ready
+
+=== 3. The right way: the name matches and the client trusts the CA ===
+{"java":"25.0.5.1","host":"...","shop":"Moc"}
+http status 200, certificate check (0 = ok): 0
+
+=== 4. The client does not trust the issuer ===
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+curl exit code: 60
+
+=== 5. The name in the URL is not in the certificate ===
+curl: (60) SSL: no alternative certificate subject name matches target host name 'other.moc-shop.example'
+curl exit code: 60
+
+=== 6. Plain HTTP is redirected, and HTTPS answers with an HSTS header ===
+HTTP/1.1 301 Moved Permanently
+location: https://api.moc-shop.example:8443/info
+HTTP/2 200 
+strict-transport-security: max-age=31536000
+
+=== 7. How many days are left on the certificate the server presents ===
+notAfter: Jan 13 01:44:43 2027 GMT
+days left: 29
+
+Clean up: docker compose --profile lab down -v && rm -rf certs

@@ -1,0 +1,21 @@
+=== 1. An ALB to point at (a short version of part 14) ===
+ALB DNS name: order-api-alb-1.ap-southeast-1.elb.amazonaws.com
+
+=== 2. A hosted zone for the domain ===
+zone: moc-shop.example
+records after creation: NS SOA (NS and SOA are created by Route 53)
+
+=== 3. Request a certificate and prove we own the domain with DNS ===
+status right after the request: PENDING_VALIDATION
+ACM asks for this DNS record: type CNAME, name _d930b28be6c5927595552b219965053e.api.moc-shop.example.
+added the validation record to the zone
+status after the validation record exists: ISSUED (moto flips it after a few seconds; real ACM checks the DNS itself)
+
+=== 4. Point the domain at the ALB with an alias record ===
+record A (alias) -> order-api-alb-1.ap-southeast-1.elb.amazonaws.com, evaluate target health: True
+
+=== 5. The ALB listeners: HTTPS with the certificate, and HTTP that redirects ===
+listener 80 HTTP -> redirect
+listener 443 HTTPS -> forward
+certificate on the 443 listener is the one issued for api.moc-shop.example: yes
+redirect on port 80: HTTPS	443	HTTP_301

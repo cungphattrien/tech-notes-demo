@@ -1,0 +1,54 @@
+# Two separate parts:
+# - moto + aws-cli (profile "setup"): SIMULATE Route 53, ACM and the ALB listeners. Moto serves no DNS and no TLS.
+# - a real TLS lab (profile "lab"): HAProxy terminates HTTPS with a certificate from a throw-away local CA and forwards to order-api.
+#   HAProxy is not an ALB, and the local CA is not ACM: it only shows what a client sees with a good, a wrong-name and an untrusted certificate.
+services:
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-moto-dns
+    environment:
+      MOTO_ACM_VALIDATION_WAIT: "3"   # moto marks a DNS-validated certificate as issued after 3 seconds (real ACM checks the DNS itself)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  setup:
+    image: amazon/aws-cli:latest
+    profiles: ["setup"]
+    entrypoint: ["/bin/sh", "/work/setup-dns-tls.sh"]
+    volumes:
+      - ./setup-dns-tls.sh:/work/setup-dns-tls.sh:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy
+
+  task:
+    image: order-api:ecs-lab
+    build:
+      context: ../05-docker-multi-stage
+      dockerfile: Dockerfile.1-two-stage
+    profiles: ["lab"]
+    container_name: moc-tls-task
+    environment:
+      MOC_SHOP_NAME: Moc
+
+  proxy:
+    image: haproxy:3.0
+    profiles: ["lab"]
+    container_name: moc-tls-standin
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./certs/server.pem:/certs/server.pem:ro
+    depends_on:
+      - task
