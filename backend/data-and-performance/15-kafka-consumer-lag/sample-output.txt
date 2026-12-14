@@ -1,0 +1,36 @@
+=== 1. Lag: 400 orders/s arrive for 10 s, one consumer does 200/s, then two more consumers join ===
+t= 1s  produced 1073  processed   46  lag  438  consumers 1
+t= 2s  produced 1204  processed  103  lag 1100  consumers 1
+t= 3s  produced 1606  processed  292  lag 1356  consumers 1
+t= 4s  produced 2005  processed  480  lag 1551  consumers 1
+t= 5s  produced 2408  processed  669  lag 1748  consumers 1
+t= 6s  produced 2802  processed  847  lag 2000  consumers 1
+t= 7s  produced 3202  processed 1038  lag 2191  consumers 1
+t= 8s  produced 3603  processed 1230  lag 2392  consumers 1
+t= 9s  produced 4000  processed 1423  lag 2591  consumers 1
+t=10s  produced 4000  processed 1612  lag 2391  consumers 1
+        -> consumer-2 and consumer-3 joined the group
+t=11s  produced 4000  processed 1964  lag 2141  consumers 3
+t=12s  produced 4000  processed 2536  lag 1541  consumers 3
+t=13s  produced 4000  processed 2958  lag 1074  consumers 3
+t=14s  produced 4000  processed 3342  lag  674  consumers 3
+t=15s  produced 4000  processed 3727  lag  274  consumers 3
+t=16s  produced 4000  processed 3982  lag   61  consumers 3
+t=17s  produced 4000  processed 4000  lag    0  consumers 3
+processed by each consumer: [consumer-1 2026, consumer-2 1061, consumer-3 913]
+
+=== 2. A rebalance: consumer-1 reads steadily (2 ms per message), then consumer-2 joins (3 partitions) ===
+default (range first):
+  consumer-1 after consumer-2 joined: [revoked [0, 1, 2], assigned [0, 1]]
+  consumer-2: [assigned [2]]
+  commits skipped because of the rebalance: consumer-1 0, consumer-2 0
+  consumer-2 read its first message 1980 ms after it started; consumer-1 stopped for 17 ms at most
+CooperativeStickyAssignor:
+  consumer-1 after consumer-2 joined: [revoked [2], assigned [], assigned []]
+  consumer-2: [assigned [], assigned [2]]
+  commits skipped because of the rebalance: consumer-1 13, consumer-2 0
+  consumer-2 read its first message 5012 ms after it started; consumer-1 stopped for 13 ms at most
+
+=== 3. The partition key: 6000 orders, 60% of them from customer-A, 9 other customers share the rest ===
+key = customer                   messages per partition {0=572, 1=4114, 2=1314}, biggest partition 69%, customer-A read out of order 0 times
+key = customer + order number    messages per partition {0=2030, 1=1920, 2=2050}, biggest partition 34%, customer-A read out of order 2 times
