@@ -1,0 +1,14 @@
+=== 1. Logs: a log group with 30 days of retention, and the real log line of the app put into it ===
+retention of the group: 30 days
+events found by the filter pattern "created": 1
+message of the first event:
+{"@timestamp":"2026-12-14T07:03:21.762364753Z","log":{"level":"INFO","logger":"com.moc.orderapi.OrderApiApplication"},"process":{"pid":109,"thread":{"name":"http-nio-8080-exec-6"}},"service":{"node":{}},"message":"created order 1","ecs":{"version":"8.11"}}
+
+=== 2. A custom metric: OrdersCreated, 12 orders in this minute ===
+read back (Sum over the last 5 minutes): 12.0
+
+=== 3. An alarm: 2 or more 5xx responses from the targets in 3 of 3 minutes ===
+order-api-5xx	Sum	60	3	3	2.0	GreaterThanOrEqualToThreshold	notBreaching	OK
+(moto does not evaluate alarms: the state below stays as it was created)
+state: OK
+state after set-alarm-state by hand: ALARM

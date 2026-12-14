@@ -1,0 +1,60 @@
+# Redis, the order-api (built and run by Maven in a container) and moto (a simulator of the AWS API, used for the CloudWatch part).
+services:
+  redis:
+    image: redis:8
+    container_name: moc-health-redis
+    ports:
+      - "6383:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    image: maven:3.9-eclipse-temurin-25
+    container_name: moc-health-app
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"             # inside the Compose network Redis listens on 6379 (6383 is only the port mapped to your machine)
+    ports:
+      - "8083:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: ["mvn", "-q", "spring-boot:run"]
+
+  moto:
+    image: motoserver/moto:latest
+    container_name: moc-health-moto
+    ports:
+      - "5003:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  aws:
+    image: amazon/aws-cli:latest
+    profiles: ["cloudwatch"]
+    entrypoint: ["/bin/sh", "/work/cloudwatch.sh"]
+    volumes:
+      - ./cloudwatch.sh:/work/cloudwatch.sh:ro
+      - ./app-log-line.json:/work/app-log-line.json:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_PAGER: ""
+    depends_on:
+      moto:
+        condition: service_healthy
+
+volumes:
+  m2:

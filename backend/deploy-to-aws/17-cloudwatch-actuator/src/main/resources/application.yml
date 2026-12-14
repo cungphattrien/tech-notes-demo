@@ -1,0 +1,31 @@
+spring:
+  main:
+    banner-mode: off
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6383}
+      timeout: 1s                  # a Redis that does not answer must not hang the health check
+server:
+  port: 8080
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true              # serves /actuator/health/liveness and /actuator/health/readiness
+      show-components: always      # lab only: shows which part is DOWN
+      group:
+        readiness:
+          include: readinessState,redis   # "can I take traffic?" needs Redis. Liveness stays without it: restarting the app does not fix Redis
+logging:
+  structured:
+    format:
+      console: ecs                 # one JSON object per log line, which CloudWatch Logs can filter by field
+  level:
+    root: WARN
+    com.moc: INFO

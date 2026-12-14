@@ -1,0 +1,24 @@
+waiting for the app........................
+=== 1. Redis is up: status code of each endpoint ===
+  /actuator/health                   200
+  /actuator/health/liveness          200
+  /actuator/health/readiness         200
+  /orders/next                       200
+  readiness body: {"components":{"readinessState":{"status":"UP"},"redis":{"status":"UP"}},"status":"UP"}
+
+=== 2. Redis stopped (docker stop) ===
+  /actuator/health                   503
+  /actuator/health/liveness          200
+  /actuator/health/readiness         503
+  /orders/next                       500
+  readiness body: {"components":{"readinessState":{"status":"UP"},"redis":{"status":"DOWN"}},"status":"DOWN"}
+
+=== 3. Redis started again: how long until readiness is UP? ===
+  readiness answered 200 again after about 0 seconds; the app was never restarted
+  /actuator/health                   200
+  /actuator/health/liveness          200
+  /actuator/health/readiness         200
+  /orders/next                       200
+
+=== 4. One log line of the app, as written to the console (this is what the awslogs driver sends to CloudWatch Logs) ===
+{"@timestamp":"2026-12-14T07:03:21.762364753Z","log":{"level":"INFO","logger":"com.moc.orderapi.OrderApiApplication"},"process":{"pid":109,"thread":{"name":"http-nio-8080-exec-6"}},"service":{"node":{}},"message":"created order 1","ecs":{"version":"8.11"}}
