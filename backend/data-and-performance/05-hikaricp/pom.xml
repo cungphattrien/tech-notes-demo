@@ -20,7 +20,7 @@
   </properties>
 
   <dependencies>
-    <!-- JDBC và HikariCP: Spring Boot tự dùng HikariCP làm pool mặc định khi có starter này -->
+    <!-- JDBC and HikariCP: Spring Boot uses HikariCP as the default pool when this starter is present -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>

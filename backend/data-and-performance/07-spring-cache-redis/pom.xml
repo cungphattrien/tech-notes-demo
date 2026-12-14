@@ -20,17 +20,17 @@
   </properties>
 
   <dependencies>
-    <!-- Lớp trừu tượng cache của Spring: @Cacheable, @CacheEvict... -->
+    <!-- Spring cache abstraction: @Cacheable, @CacheEvict... -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-cache</artifactId>
     </dependency>
-    <!-- Redis làm nơi lưu cache -->
+    <!-- Redis as the cache store -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
     </dependency>
-    <!-- JDBC and PostgreSQL cho truy vấn báo cáo -->
+    <!-- JDBC and PostgreSQL for the report query -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>

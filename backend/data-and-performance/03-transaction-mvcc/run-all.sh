@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chạy các kịch bản trong container moc-transaction-db (cần `docker compose up -d` xong và đợi vài giây).
+# Runs the scenarios in the container moc-transaction-db (run `docker compose up -d` first and wait a few seconds).
 # One-session scenarios: run the .sql file directly. Two-session scenarios: the .a.sql and .b.sql files run in parallel, every output line
 # is labelled [A] or [B]; pg_sleep in the files keeps the steps in order.
 PSQL="docker exec -i moc-transaction-db psql -U moc -d moc -X -q"

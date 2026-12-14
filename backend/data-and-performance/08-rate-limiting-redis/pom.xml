@@ -20,12 +20,12 @@
   </properties>
 
   <dependencies>
-    <!-- Spring MVC: API and HandlerInterceptor để chặn request -->
+    <!-- Spring MVC: the API and the HandlerInterceptor that blocks requests -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
-    <!-- Redis: nơi giữ bộ đếm của giới hạn tốc độ -->
+    <!-- Redis: where the rate-limit counters live -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>

@@ -20,7 +20,7 @@
   </properties>
 
   <dependencies>
-    <!-- Spring Data Redis với Lettuce (client mặc định): có sẵn StringRedisTemplate để gọi lệnh Redis từ Java -->
+    <!-- Spring Data Redis with Lettuce (the default client): StringRedisTemplate is ready to call Redis commands from Java -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
