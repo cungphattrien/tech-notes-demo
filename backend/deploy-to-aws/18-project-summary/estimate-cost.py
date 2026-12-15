@@ -12,7 +12,7 @@ import ijson
 
 REGION = "ap-southeast-1"
 BASE = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws"
-HOURS = 730  # hours in a month, the convention AWS uses on its price pages
+HOURS = 730  # hours in a month: 8,760 hours a year divided by 12
 
 # --- assumptions (the architecture is the one built in the series; the volumes are guesses for a quiet shop) ---
 TASKS, VCPU, MEMORY_GB = 2, 0.5, 1.0  # task-definition.json of part 14: cpu 512, memory 1024, two tasks
