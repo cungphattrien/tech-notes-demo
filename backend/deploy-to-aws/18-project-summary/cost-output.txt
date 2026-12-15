@@ -1,0 +1,21 @@
+Region ap-southeast-1, on-demand list prices, 730 hours a month
+Price list publication dates: AmazonECS 2026-12-10, AWSELB 2026-12-10, AWSSecretsManager 2026-12-10, AmazonCloudWatch 2026-12-11, AmazonECR 2026-12-10, AmazonEC2 2026-12-14, AmazonRDS 2026-12-14, AmazonRoute53 2026-12-10
+
+ECS Fargate vCPU (2 tasks x 0.5 vCPU)               730.00 vCPU-hours x 0.0506     =    36.91 USD
+ECS Fargate memory (2 tasks x 1 GB)                1460.00 GB-hours   x 0.0055     =     8.07 USD
+Application Load Balancer, hours                    730.00 hours      x 0.0252     =    18.40 USD
+Application Load Balancer, LCU                      730.00 LCU-hours  x 0.0080     =     5.84 USD
+NAT gateway, hours                                  730.00 hours      x 0.0590     =    43.07 USD
+NAT gateway, data processed                           5.00 GB         x 0.0590     =     0.29 USD
+RDS PostgreSQL db.t4g.micro, single AZ              730.00 hours      x 0.0250     =    18.25 USD
+RDS storage gp3 20 GB                                20.00 GB-months  x 0.1380     =     2.76 USD
+Secrets Manager secret                                1.00 secrets    x 0.4000     =     0.40 USD
+CloudWatch Logs ingestion                             1.00 GB         x 0.7000     =     0.70 USD
+CloudWatch Logs storage                               1.00 GB-months  x 0.0300     =     0.03 USD
+ECR storage                                           2.00 GB-months  x 0.1000     =     0.20 USD
+Route 53 hosted zone                                  1.00 zones      x 0.5000     =     0.50 USD
+TOTAL per month                                                                        135.42 USD
+
+Of which the NAT gateway: 43.37 USD. Without it: 92.06 USD
+Of which the two Fargate tasks: 44.98 USD
+Of which the database (instance + storage): 21.01 USD

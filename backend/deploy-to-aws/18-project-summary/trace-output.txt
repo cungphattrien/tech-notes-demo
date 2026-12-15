@@ -1,0 +1,13 @@
+ok       image built from a JDK, copied jar: 648 MB                 04-docker-spring-boot/sample-output.txt:17
+ok       image built inside the image: 830 MB                       04-docker-spring-boot/sample-output.txt:93
+ok       multi-stage image: 513 MB                                  05-docker-multi-stage/sample-output.txt:81
+ok       Spring Boot starts in about 2 s (task-a)                   14-ecs-fargate-alb/sample-output.txt:2
+ok       killing one task: 9 of 285 requests failed                 14-ecs-fargate-alb/sample-output.txt:12
+ok       the task takes traffic again after 7 s                     14-ecs-fargate-alb/sample-output.txt:19
+ok       Redis down: readiness answers 503                          17-cloudwatch-actuator/try-it-output.txt:12
+ok       Redis down: liveness still answers 200                     17-cloudwatch-actuator/try-it-output.txt (part 2)
+ok       cache hit rate with a per-dish key: 99.0%                  ../data-and-performance/16-micrometer-cache-queue/sample-output.txt:13
+ok       cache hit rate with a per-dish-and-customer key            ../data-and-performance/16-micrometer-cache-queue/sample-output.txt:14
+ok       queue depth after 10 s of 300 in, 200 out: 1009            ../data-and-performance/16-micrometer-cache-queue/sample-output.txt:32
+ok       monthly estimate                                           18-project-summary/cost-output.txt:29
+ok       NAT gateway share of the estimate                          18-project-summary/cost-output.txt:31

@@ -1,0 +1,12 @@
+# Runs the cost estimate in a Python container. It downloads AWS's public price list files (about 380 MB, mostly the EC2 file for the NAT gateway).
+services:
+  cost:
+    image: python:3.13-slim
+    working_dir: /work
+    volumes:
+      - ./estimate-cost.py:/work/estimate-cost.py:ro
+      - prices:/prices
+    command: ["sh", "-c", "pip install --quiet --disable-pip-version-check ijson && python estimate-cost.py"]
+
+volumes:
+  prices:
