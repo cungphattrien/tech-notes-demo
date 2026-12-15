@@ -12,7 +12,7 @@ Order API of a small coffee shop (illustrative). One Spring Boot 4 service with 
                   ECS task (AZ a)                 ECS task (AZ b)      private subnets
                           \                               /
                            +-----> RDS PostgreSQL <------+            (one instance, single AZ)
-                           +-----> Redis
+                           +-----> Redis (ElastiCache: not built or priced in this series)
  outbound (ECR, Secrets Manager, CloudWatch): NAT gateway
 ```
 
