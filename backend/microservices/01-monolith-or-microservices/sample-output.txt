@@ -1,0 +1,39 @@
+# Output of ./run-demo.sh, run 1 of 2 (docker stats lines show memory after the run)
+== Shape A: monolith (1 app container + PostgreSQL) ==
+[monolith] 2000 good orders, one at a time: p50 7.07 ms, p95 11.32 ms, p99 17.09 ms
+[monolith] 100 orders with a declined payment: 100 answered 402
+[monolith]   stock before 1000000, after 1000000, so 0 units are held for orders that were never paid
+[monolith]   rows in orders: 0 (FAILED: 0), rows in payments: 0
+-- memory (docker stats, after the run)
+moc-shapes-monolith: 115.2MiB / 15.59GiB
+moc-shapes-postgres: 43.22MiB / 15.59GiB
+== Shape B: three services (order, inventory, payment) + PostgreSQL ==
+[split] 2000 good orders, one at a time: p50 24.37 ms, p95 35.44 ms, p99 47.36 ms
+[split] 100 orders with a declined payment: 100 answered 402
+[split]   stock before 1000000, after 999900, so 100 units are held for orders that were never paid
+[split]   rows in orders: 100 (FAILED: 100), rows in payments: 0
+-- memory (docker stats, after the run)
+moc-shapes-order: 164.5MiB / 15.59GiB
+moc-shapes-inventory: 118.7MiB / 15.59GiB
+moc-shapes-payment: 116.8MiB / 15.59GiB
+moc-shapes-postgres: 60.06MiB / 15.59GiB
+
+# Run 2
+== Shape A: monolith (1 app container + PostgreSQL) ==
+[monolith] 2000 good orders, one at a time: p50 7.49 ms, p95 13.09 ms, p99 20.28 ms
+[monolith] 100 orders with a declined payment: 100 answered 402
+[monolith]   stock before 1000000, after 1000000, so 0 units are held for orders that were never paid
+[monolith]   rows in orders: 0 (FAILED: 0), rows in payments: 0
+-- memory (docker stats, after the run)
+moc-shapes-monolith: 113MiB / 15.59GiB
+moc-shapes-postgres: 50.41MiB / 15.59GiB
+== Shape B: three services (order, inventory, payment) + PostgreSQL ==
+[split] 2000 good orders, one at a time: p50 24.30 ms, p95 38.75 ms, p99 54.68 ms
+[split] 100 orders with a declined payment: 100 answered 402
+[split]   stock before 1000000, after 999900, so 100 units are held for orders that were never paid
+[split]   rows in orders: 100 (FAILED: 100), rows in payments: 0
+-- memory (docker stats, after the run)
+moc-shapes-order: 167.3MiB / 15.59GiB
+moc-shapes-inventory: 120.9MiB / 15.59GiB
+moc-shapes-payment: 119.1MiB / 15.59GiB
+moc-shapes-postgres: 63.11MiB / 15.59GiB

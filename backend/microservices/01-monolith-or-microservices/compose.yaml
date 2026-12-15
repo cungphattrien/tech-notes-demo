@@ -1,0 +1,70 @@
+# Shape A (profile "monolith"): app + PostgreSQL.  Shape B (profile "split"): three services + PostgreSQL.
+# Only Docker is needed. No port is published on your machine: the Bench client runs inside the Docker network.
+x-app: &app
+  build: .
+  image: moc-order-shapes
+  environment:
+    PG_HOST: postgres
+    PG_PASSWORD: ${PG_PASSWORD:-moc-dev}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: moc-shapes-postgres
+    environment:
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-moc-dev}
+      POSTGRES_DB: postgres
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moc -d shop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  monolith:
+    <<: *app
+    profiles: ["monolith"]
+    container_name: moc-shapes-monolith
+    command: ["com.moc.shapes.Monolith"]
+
+  order:
+    <<: *app
+    profiles: ["split"]
+    container_name: moc-shapes-order
+    environment:
+      PG_HOST: postgres
+      PG_PASSWORD: ${PG_PASSWORD:-moc-dev}
+      INVENTORY_URL: http://inventory:8082
+      PAYMENT_URL: http://payment:8083
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inventory:
+        condition: service_started
+      payment:
+        condition: service_started
+    command: ["com.moc.shapes.OrderService"]
+
+  inventory:
+    <<: *app
+    profiles: ["split"]
+    container_name: moc-shapes-inventory
+    command: ["com.moc.shapes.InventoryService"]
+
+  payment:
+    <<: *app
+    profiles: ["split"]
+    container_name: moc-shapes-payment
+    command: ["com.moc.shapes.PaymentService"]
+
+  bench:
+    <<: *app
+    profiles: ["bench"]
+    container_name: moc-shapes-bench
+    # run arguments (shape and URL) are appended after the main class
+    entrypoint: ["java", "-cp", "classes:lib/*", "com.moc.shapes.Bench"]
